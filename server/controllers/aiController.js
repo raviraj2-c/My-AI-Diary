@@ -272,6 +272,7 @@ const generateStorybookController = async (req, res, next) => {
     if (error.statusCode) {
       return res.status(error.statusCode).json({
         success: false,
+        ...(typeof error.code === 'string' && { code: error.code }),
         message: error.message
       });
     }

@@ -4,30 +4,33 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import {
+  ArrowLeft,
   Bold,
+  Calendar,
+  Check,
+  Clock,
+  Eye,
+  EyeOff,
+  FileCheck2,
+  Image as ImageIcon,
+  Info,
   Italic,
   List,
-  ListOrdered,
-  Save,
-  X,
-  Tag,
   Maximize2,
   Minimize2,
-  Clock,
-  Sparkles,
-  FileCheck2,
+  MoreHorizontal,
+  Quote,
+  Save,
   Sliders,
-  Info,
-  Image as ImageIcon,
-  EyeOff,
-  Eye,
-  MoreHorizontal
+  Sparkles,
+  Tag,
+  X
 } from 'lucide-react';
 import { DiaryEntry, MediaItem } from '../../types';
-import { getAllMoods, getMoodMeta } from '../../utils/moods';
-import { Button } from '../common/Button';
+import { getAllMoods } from '../../utils/moods';
+import { BottomSheet, Button, IconButton } from '../ui';
 import { Badge } from '../common/Badge';
-import { BottomSheet } from '../ui';
+import { ConfirmDialog } from '../common/ConfirmDialog';
 import { useToast } from '../common/Toast';
 import { useSettings } from '../../hooks/useSettings';
 import { AIService } from '../../services/aiService';
@@ -47,9 +50,15 @@ interface DiaryEditorProps {
 
 const allMoods = getAllMoods();
 
+function formatDateChip(dateStr: string): string {
+  const parsed = new Date(`${dateStr}T12:00:00`);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return parsed.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
 export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCancel }) => {
   const { t } = useTranslation();
-  const { info, success } = useToast();
+  const { info } = useToast();
   const { settings } = useSettings();
   const { user } = useAuth();
   const draftKey = getDraftKey(user?.id, entry?.id);
@@ -71,6 +80,7 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
   const [emotions, setEmotions] = useState<string[]>(entry?.emotions || []);
   const [prompt, setPrompt] = useState<string | undefined>(entry?.prompt);
   const [date, setDate] = useState<string>(initialDateStr);
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [media, setMedia] = useState<MediaItem[]>(entry?.media || []);
   const [aiExcluded, setAiExcluded] = useState<boolean>(Boolean(entry?.aiExcluded));
   const [newTag, setNewTag] = useState('');
@@ -78,8 +88,8 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [showMoreSheet, setShowMoreSheet] = useState(false);
   const [activeDrawer, setActiveDrawer] = useState<'none' | 'media' | 'tags'>('none');
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  // AI Mood Discrepancy & Writing Starters
   const [moodDiscrepancy, setMoodDiscrepancy] = useState<{ suggestedScore: number; suggestedEmotions: string[] } | null>(null);
   const [starters, setStarters] = useState<string[]>([]);
   const [isLoadingStarters, setIsLoadingStarters] = useState(false);
@@ -90,18 +100,17 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
     extensions: [
       StarterKit,
       Placeholder.configure({
-        placeholder: 'How is your heart feeling today? Pour your thoughts here without judgment...'
+        placeholder: t('write.bodyPlaceholder', 'How is your heart feeling today? Pour your thoughts here without judgment...')
       })
     ],
     content: entry?.content || '',
     editorProps: {
       attributes: {
-        class: 'prose prose-lg dark:prose-invert max-w-none focus:outline-none min-h-[360px] font-serif leading-relaxed text-gray-800 dark:text-gray-200'
+        class: 'diary-prose max-w-none focus:outline-none min-h-[340px] text-text'
       }
     }
   });
 
-  // Live word count & reading time
   const [wordCount, setWordCount] = useState(0);
   const updateStats = useCallback(() => {
     if (!editor) return;
@@ -112,7 +121,7 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
 
   const handleGetStarters = async () => {
     if (!settings.allowAIFeatures) {
-      info('AI features are disabled in Settings. Enable them to use writing starters.');
+      info(t('write.aiDisabledHint', 'AI features are off. Turn on AI in Settings to use writing starters.'));
       return;
     }
     setIsLoadingStarters(true);
@@ -121,7 +130,7 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
       setStarters(result);
       setShowStartersMenu(true);
     } catch {
-      info('Could not fetch starters right now.');
+      info(t('write.startersError', 'Could not fetch starters right now.'));
     } finally {
       setIsLoadingStarters(false);
     }
@@ -136,23 +145,23 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
 
   const handleCheckMood = async () => {
     if (!settings.allowAIFeatures) {
-      info('AI features are disabled in Settings. Enable them to use tone analysis.');
+      info(t('write.aiDisabledHint', 'AI features are off. Turn on AI in Settings to use tone analysis.'));
       return;
     }
     if (aiExcluded) {
-      info('This entry is hidden from AI features.');
+      info(t('write.hiddenFromAI', 'This entry is hidden from AI features.'));
       return;
     }
     if (!editor) return;
     const currentText = editor.getText();
     if (!currentText || currentText.trim().split(/\s+/).length < 10) {
-      info('Write a little more before checking tone.');
+      info(t('write.needMoreWords', 'Write a little more before checking tone.'));
       return;
     }
     setIsCheckingMood(true);
     try {
       const analysis = await AIService.analyzeMood(currentText);
-      const isUserHappy = moodScore >= 7 || ['happy', 'excited', 'grateful'].includes(mood);
+      const isUserHappy = moodScore >= 7 || ['happy', 'excited', 'peaceful'].includes(mood);
       if (isUserHappy && analysis.suggestedScore <= 4) {
         setMoodDiscrepancy({
           suggestedScore: analysis.suggestedScore,
@@ -160,10 +169,10 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
         });
       } else {
         setMoodDiscrepancy(null);
-        info(`Detected tone: ${analysis.suggestedEmotions.join(', ')} (score: ${analysis.suggestedScore}/10)`);
+        info(`Detected tone: ${analysis.suggestedEmotions.join(', ')} (${analysis.suggestedScore}/10)`);
       }
     } catch {
-      info('Could not analyze mood tone right now.');
+      info(t('write.toneError', 'Could not analyze mood tone right now.'));
     } finally {
       setIsCheckingMood(false);
     }
@@ -193,20 +202,16 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
           setDate(parsed.date || initialDateStr);
           setTags(parsed.tags || []);
           if (parsed.aiExcluded !== undefined) setAiExcluded(Boolean(parsed.aiExcluded));
-          if (Array.isArray(parsed.media)) {
-            setMedia(parsed.media);
-          }
-          if (editor && parsed.content) {
-            editor.commands.setContent(parsed.content);
-          }
+          if (Array.isArray(parsed.media)) setMedia(parsed.media);
+          if (editor && parsed.content) editor.commands.setContent(parsed.content);
           setDraftSavedAt(new Date(parsed.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-          info('Restored your unsaved draft.');
+          info(t('write.draftRestored', 'Restored your unsaved draft.'));
         }
       }
     } catch {
       // ignore
     }
-  }, [draftKey, editor, entry?.content, info, initialDateStr]);
+  }, [draftKey, editor, entry?.content, info, initialDateStr, t]);
 
   // Periodic autosave every 5 seconds if changed
   const lastSavedRef = useRef<string>('');
@@ -231,17 +236,14 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
       if (stringified !== lastSavedRef.current && (title.trim() || editor.getText().trim() || media.length > 0)) {
         localStorage.setItem(draftKey, stringified);
         lastSavedRef.current = stringified;
-        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        setDraftSavedAt(now);
+        setDraftSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
       }
     }, 5000);
-
     return () => clearInterval(timer);
   }, [draftKey, editor, title, mood, moodScore, emotions, prompt, date, tags, media, aiExcluded]);
 
-  const handleSave = () => {
+  const handleSave = useCallback(() => {
     if (!editor || !title.trim()) return;
-
     const content = editor.getHTML();
     const parsedDate = new Date(date);
 
@@ -255,17 +257,50 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
       emotions,
       prompt,
       media,
-      images: media.filter(m => m.type === 'image').map(m => m.url),
+      images: media.filter((m) => m.type === 'image').map((m) => m.url),
       aiExcluded,
       entryDate: parsedDate,
       date: parsedDate
     });
 
     localStorage.removeItem(draftKey);
-    success('Diary entry saved.');
-  };
+  }, [editor, title, date, onSave, entry?.userId, tags, mood, moodScore, emotions, prompt, media, aiExcluded, draftKey]);
+
+  // Keyboard shortcuts: Esc exits focus mode; Ctrl/Cmd+S saves
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && focusMode) {
+        e.preventDefault();
+        setFocusMode(false);
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        handleSave();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [focusMode, handleSave]);
+
+  const isDirty = Boolean(
+    title.trim() !== (entry?.title || '').trim() ||
+    (editor && editor.getHTML() !== (entry?.content || '') && editor.getText().trim().length > 0) ||
+    media.length !== (entry?.media?.length || 0) ||
+    tags.length !== (entry?.tags?.length || 0)
+  );
 
   const handleCancel = () => {
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    localStorage.removeItem(draftKey);
+    onCancel();
+  };
+
+  const handleConfirmDiscard = () => {
+    setConfirmDiscard(false);
     localStorage.removeItem(draftKey);
     onCancel();
   };
@@ -279,7 +314,7 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
   };
 
   const removeTag = (tagToRemove: string) => {
-    setTags(tags.filter((t) => t !== tagToRemove));
+    setTags(tags.filter((item) => item !== tagToRemove));
   };
 
   const handleTagKeyPress = (e: React.KeyboardEvent) => {
@@ -289,106 +324,126 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
     }
   };
 
-  const activeMoodMeta = getMoodMeta(mood);
-  void activeMoodMeta;
-
   return (
-    <div className={`transition-all duration-300 ${focusMode
-      ? 'fixed inset-0 z-50 bg-white dark:bg-[#0b1120] overflow-y-auto p-4 sm:p-12 flex flex-col items-center'
-      : 'max-w-4xl mx-auto'
-      }`}>
-      <div className={`w-full bg-white dark:bg-[#131d31] rounded-3xl border border-gray-100 dark:border-gray-800/80 shadow-soft-md overflow-hidden ${focusMode ? 'max-w-3xl my-auto border-none shadow-none dark:bg-transparent' : ''
-        }`}>
-        {/* Top bar with focus toggle & draft indicator */}
-        <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800/80 flex items-center justify-between bg-gray-50/50 dark:bg-gray-800/30">
-          <div className="flex items-center gap-3">
-            <span className="text-xl" role="img" aria-hidden="true">{t('diary.editorEmoji')}</span>
-            <div>
-              <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                {entry?.id ? t('write.editTitle') : t('write.title')}
-              </h2>
-              {draftSavedAt && (
-                <p className="text-[11px] text-gray-400 dark:text-gray-500 flex items-center gap-1">
-                  <FileCheck2 className="h-3 w-3 text-muted dark:text-muted" />
-                  <span>{t('write.draftSaved', { time: draftSavedAt })}</span>
-                </p>
-              )}
+    <div
+      className={
+        focusMode
+          ? 'fixed inset-0 z-50 bg-bg text-text overflow-y-auto px-4 py-6 sm:p-12'
+          : 'max-w-[900px] mx-auto bg-surface text-text border border-border rounded-3xl shadow-soft p-5 sm:p-8'
+      }
+    >
+      <div className={focusMode ? 'max-w-3xl mx-auto space-y-6' : 'space-y-6'}>
+        {/* Header Row */}
+        {!focusMode ? (
+          <div className="bg-bg border-b border-border pb-3 flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2 min-w-0">
+              <IconButton label={t('common.back', 'Back')} onClick={handleCancel}>
+                <ArrowLeft className="w-5 h-5" strokeWidth={1.75} />
+              </IconButton>
+              <h1 className="text-lg sm:text-xl font-semibold text-text truncate">
+                {entry?.id ? t('write.editTitle', 'Edit entry') : t('write.title', 'New entry')}
+              </h1>
+              <button
+                type="button"
+                onClick={() => setShowDatePicker((p) => !p)}
+                aria-label={t('write.dateLabel', 'Date')}
+                className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-chip bg-surface border border-border text-xs font-medium text-text hover:bg-accent-tint transition-colors shrink-0"
+              >
+                <Calendar className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>{formatDateChip(date)}</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                icon={Save}
+                onClick={handleSave}
+                disabled={!title.trim()}
+              >
+                {t('write.saveEntry', 'Save')}
+              </Button>
             </div>
           </div>
-
-          <div className="flex items-center gap-2">
-            <button
+        ) : (
+          <div className="flex items-center justify-between pb-3 border-b border-border">
+            <Button
               type="button"
-              onClick={() => setFocusMode((prev) => !prev)}
-              aria-label={focusMode ? 'Exit focus mode' : 'Enter focus mode'}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200/60 dark:hover:bg-gray-700/60 transition-colors"
+              variant="ghost"
+              size="sm"
+              icon={Minimize2}
+              onClick={() => setFocusMode(false)}
             >
-              {focusMode ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-              <span className="hidden sm:inline">{focusMode ? 'Exit Focus' : 'Focus Mode'}</span>
-            </button>
+              {t('write.exitFocus', 'Exit focus (Esc)')}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              icon={Save}
+              onClick={handleSave}
+              disabled={!title.trim()}
+            >
+              {t('write.saveEntry', 'Save')}
+            </Button>
           </div>
-        </div>
+        )}
 
-        {/* Title input */}
-        <div className="p-6 pb-4 border-b border-gray-50 dark:border-gray-800/60">
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={t('write.titlePlaceholder', 'Give this moment a title...')}
-            className="w-full text-2xl sm:text-3xl font-bold bg-transparent border-none outline-none text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-600 focus:ring-0"
-          />
-        </div>
+        {/* Inline Date Picker when chip tapped */}
+        {!focusMode && showDatePicker && (
+          <div className="flex items-center gap-3 p-3 rounded-card bg-surface border border-border">
+            <label htmlFor="write-entry-date" className="text-xs font-semibold text-text">
+              {t('write.dateLabel', 'Date')}
+            </label>
+            <input
+              id="write-entry-date"
+              type="date"
+              value={date}
+              onChange={(e) => {
+                setDate(e.target.value);
+                setShowDatePicker(false);
+              }}
+              className="min-h-[44px] px-3 py-1.5 text-sm rounded-card border border-border bg-surface text-text"
+            />
+          </div>
+        )}
 
-        {/* Metadata Controls (Date & Mood) */}
+        {/* Mood Selector Row */}
         {!focusMode && (
-          <div className="p-6 py-4 border-b border-gray-100 dark:border-gray-800/80 bg-gray-50/30 dark:bg-gray-900/20 space-y-4">
-            <div className="flex flex-wrap gap-4 items-center justify-between">
-              <div className="flex flex-wrap items-center gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
-                    {t('calendar.title', 'Entry Date')}
-                  </label>
-                  <input
-                    type="date"
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="px-3 py-1.5 text-xs font-medium rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
-                    {t('write.moodLabel', 'Current Mood')}
-                  </label>
-                  <div className="flex items-center gap-1.5 overflow-x-auto max-w-xs sm:max-w-none pb-1">
-                    {allMoods.map((m) => {
-                      const isSelected = mood === m.value;
-                      return (
-                        <button
-                          key={m.value}
-                          type="button"
-                          onClick={() => setMood(m.value)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-medium transition-all ${isSelected
-                            ? `${m.badgeClass} ring-2 ring-offset-1 ring-muted font-semibold shadow-soft-sm`
-                            : 'bg-surface dark:bg-ink-900 text-muted border border-border dark:border-ink-800 hover:border-primary-300'
-                            }`}
-                        >
-                          <span>{m.emoji}</span>
-                          <span>{m.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-muted">
+              {t('write.howFeeling', 'How are you feeling?')}
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {allMoods.map((m) => {
+                const isSelected = mood === m.value;
+                return (
+                  <button
+                    key={m.value}
+                    type="button"
+                    onClick={() => setMood(m.value)}
+                    title={m.description}
+                    aria-pressed={isSelected}
+                    className={`inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-card text-sm font-medium border transition-colors ${
+                      isSelected
+                        ? 'bg-accent text-on-accent border-ink font-semibold'
+                        : 'bg-surface text-text border-border hover:bg-accent-tint'
+                    }`}
+                  >
+                    <m.icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                    <span>{m.label}</span>
+                    {isSelected && <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* 1-line Tone Discrepancy Soft Suggestion */}
             {moodDiscrepancy && (
-              <div className="px-3 py-2 bg-sky-50 dark:bg-ink-900 border border-sky-200 dark:border-ink-800 rounded-xl text-xs flex items-center justify-between gap-2 text-ink-900 dark:text-sky-200">
+              <div className="px-3 py-2 bg-accent-tint border border-border rounded-card text-xs flex items-center justify-between gap-2 text-text">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Info className="w-4 h-4 text-sky-700 shrink-0" />
+                  <Info className="w-4 h-4 text-text shrink-0" />
                   <span className="truncate">
                     {t('diary.moodDiscrepancyShort', 'Your words sound heavier than your mood.')}
                   </span>
@@ -401,14 +456,14 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
                       setMoodScore(moodDiscrepancy.suggestedScore);
                       setMoodDiscrepancy(null);
                     }}
-                    className="px-2 py-0.5 bg-sky-200 dark:bg-ink-800 rounded-lg font-medium"
+                    className="px-2.5 py-1 bg-accent text-on-accent rounded-card font-semibold border border-ink"
                   >
                     {t('diary.adjustToReflective', 'Adjust')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setMoodDiscrepancy(null)}
-                    className="text-sky-700 dark:text-sky-400 underline"
+                    className="text-text underline"
                   >
                     {t('diary.keepAsIs', 'Keep')}
                   </button>
@@ -418,27 +473,110 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
           </div>
         )}
 
-        {/* TipTap Editor Writing Area */}
-        <div className="p-6 sm:p-8 min-h-[380px]">
-          <EditorContent editor={editor} />
+        {/* Title Input (same surface as page) */}
+        <div>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={t('write.titlePlaceholder', 'Give this moment a title...')}
+            aria-label={t('write.titlePlaceholder', 'Title')}
+            className="w-full text-xl sm:text-3xl font-semibold bg-transparent border-none outline-none text-text placeholder:text-muted focus:ring-0 py-1"
+          />
         </div>
 
-        {/* Toggleable Photo / Media Drawer */}
-        {!focusMode && activeDrawer === 'media' && (
-          <div className="px-6 py-4 border-t border-border dark:border-ink-800 bg-bg/40 dark:bg-ink-950/40">
-            <MediaUploader
-              media={media}
-              onChange={setMedia}
-              maxItems={10}
+        {/* Formatting Toolbar at Top of Editor */}
+        {!focusMode && (
+          <div className="flex flex-wrap items-center gap-1 py-1.5 border-y border-border">
+            <IconButton
+              label={t('write.bold', 'Bold')}
+              onClick={() => editor?.chain().focus().toggleBold().run()}
+              className={editor?.isActive('bold') ? 'bg-accent-tint text-text' : 'text-muted'}
+            >
+              <Bold className="w-4 h-4" strokeWidth={1.75} />
+            </IconButton>
+            <IconButton
+              label={t('write.italic', 'Italic')}
+              onClick={() => editor?.chain().focus().toggleItalic().run()}
+              className={editor?.isActive('italic') ? 'bg-accent-tint text-text' : 'text-muted'}
+            >
+              <Italic className="w-4 h-4" strokeWidth={1.75} />
+            </IconButton>
+            <IconButton
+              label={t('write.bulletList', 'Bullet list')}
+              onClick={() => editor?.chain().focus().toggleBulletList().run()}
+              className={editor?.isActive('bulletList') ? 'bg-accent-tint text-text' : 'text-muted'}
+            >
+              <List className="w-4 h-4" strokeWidth={1.75} />
+            </IconButton>
+            <IconButton
+              label={t('write.quote', 'Quote')}
+              onClick={() => editor?.chain().focus().toggleBlockquote().run()}
+              className={editor?.isActive('blockquote') ? 'bg-accent-tint text-text' : 'text-muted'}
+            >
+              <Quote className="w-4 h-4" strokeWidth={1.75} />
+            </IconButton>
+
+            <div className="w-px h-5 bg-border mx-1" aria-hidden="true" />
+
+            <VoiceInput
+              onInsertText={(text) => {
+                if (editor) editor.chain().focus().insertContent(text).run();
+              }}
             />
+
+            <IconButton
+              label={t('write.addMedia', 'Add photo')}
+              onClick={() => setActiveDrawer(activeDrawer === 'media' ? 'none' : 'media')}
+              className={activeDrawer === 'media' || media.length > 0 ? 'bg-accent-tint text-text' : 'text-muted'}
+            >
+              <ImageIcon className="w-4 h-4" strokeWidth={1.75} />
+            </IconButton>
+
+            <PromptPicker
+              onSelectPrompt={(pickedPrompt) => {
+                setPrompt(pickedPrompt);
+                if (editor) {
+                  editor.chain().focus().insertContent(`<blockquote><p><strong>${pickedPrompt}</strong></p></blockquote><p></p>`).run();
+                }
+              }}
+            />
+
+            <IconButton
+              label={t('diary.checkMood', 'AI helper')}
+              onClick={() => setShowMoreSheet(true)}
+              className="text-muted"
+            >
+              <Sparkles className="w-4 h-4" strokeWidth={1.75} />
+            </IconButton>
+
+            <IconButton
+              label={t('write.focusMode', 'Focus mode')}
+              onClick={() => setFocusMode(true)}
+              className="text-muted ml-auto"
+            >
+              <Maximize2 className="w-4 h-4" strokeWidth={1.75} />
+            </IconButton>
           </div>
         )}
 
-        {/* Toggleable Tags Drawer */}
+        {/* Writing Area (same surface as page, Lora 18px/1.7) */}
+        <div className="min-h-[340px]">
+          <EditorContent editor={editor} />
+        </div>
+
+        {/* Media Drawer */}
+        {!focusMode && activeDrawer === 'media' && (
+          <div className="p-4 rounded-card border border-border bg-surface">
+            <MediaUploader media={media} onChange={setMedia} maxItems={10} />
+          </div>
+        )}
+
+        {/* Tags Drawer */}
         {!focusMode && activeDrawer === 'tags' && (
-          <div className="px-6 py-3 border-t border-border dark:border-ink-800 bg-bg/40 dark:bg-ink-950/40">
+          <div className="p-4 rounded-card border border-border bg-surface">
             <div className="flex flex-wrap items-center gap-2">
-              <Tag className="h-3.5 w-3.5 text-muted shrink-0" />
+              <Tag className="h-4 w-4 text-muted shrink-0" />
               {tags.map((tag) => (
                 <Badge key={tag} size="sm" variant="calm" className="flex items-center gap-1">
                   <span>#{tag}</span>
@@ -452,175 +590,83 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
                   </button>
                 </Badge>
               ))}
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5">
                 <input
                   type="text"
                   value={newTag}
                   onChange={(e) => setNewTag(e.target.value)}
                   onKeyDown={handleTagKeyPress}
                   placeholder={t('write.tagsPlaceholder', 'Add a tag...')}
-                  className="px-2.5 py-1 text-xs rounded-lg border border-border dark:border-ink-800 bg-surface dark:bg-ink-900 text-text dark:text-sky-100 outline-none focus:ring-1 focus:ring-primary-500 w-28"
+                  className="min-h-[36px] px-2.5 py-1 text-xs rounded-card border border-border bg-surface text-text outline-none w-32"
                 />
-                <button
-                  type="button"
-                  onClick={addTag}
-                  className="text-xs px-2 py-1 bg-sky-100 dark:bg-ink-800 text-text dark:text-sky-200 rounded-lg"
-                >
+                <Button type="button" variant="secondary" size="sm" onClick={addTag}>
                   {t('write.addTag', 'Add')}
-                </button>
+                </Button>
               </div>
             </div>
           </div>
         )}
 
-        {/* Fixed Bottom Toolbar (5 icons + More) & Save */}
-        <div className="sticky bottom-0 z-20 px-4 py-3 border-t border-border dark:border-ink-800 bg-surface/95 dark:bg-ink-900/95 backdrop-blur-sm flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
-            {/* 1. Mic */}
-            <VoiceInput
-              onInsertText={(text) => {
-                if (editor) {
-                  editor.chain().focus().insertContent(text).run();
-                }
-              }}
-            />
-            {/* 2. Photo */}
-            <button
-              type="button"
-              onClick={() => setActiveDrawer(activeDrawer === 'media' ? 'none' : 'media')}
-              aria-label={t('write.addMedia', 'Add photo')}
-              title={t('write.addMedia', 'Add photo')}
-              className={`p-2 rounded-lg transition-colors ${activeDrawer === 'media' || media.length > 0 ? 'bg-sky-100 text-primary-700 dark:bg-ink-800 dark:text-sky-300' : 'text-muted hover:bg-sky-50 dark:hover:bg-ink-800'}`}
-            >
-              <ImageIcon className="w-4 h-4" />
-            </button>
-            {/* 3. Prompt */}
-            <PromptPicker
-              onSelectPrompt={(pickedPrompt) => {
-                setPrompt(pickedPrompt);
-                if (editor) {
-                  editor.chain().focus().insertContent(`<blockquote><p><strong>${pickedPrompt}</strong></p></blockquote><p></p>`).run();
-                }
-              }}
-            />
-            {/* 4. Tags */}
-            <button
-              type="button"
-              onClick={() => setActiveDrawer(activeDrawer === 'tags' ? 'none' : 'tags')}
-              aria-label={t('write.tags', 'Tags')}
-              title={t('write.tags', 'Tags')}
-              className={`p-2 rounded-lg transition-colors ${activeDrawer === 'tags' || tags.length > 0 ? 'bg-sky-100 text-primary-700 dark:bg-ink-800 dark:text-sky-300' : 'text-muted hover:bg-sky-50 dark:hover:bg-ink-800'}`}
-            >
-              <Tag className="w-4 h-4" />
-            </button>
-            {/* 5. AI-hide */}
-            <button
-              type="button"
-              onClick={() => setAiExcluded((prev) => !prev)}
-              aria-label={t('write.hideFromAI', 'Hide from AI')}
-              title={aiExcluded ? t('write.hiddenFromAI', 'Hidden from AI') : t('write.hideFromAI', 'Hide from AI')}
-              className={`p-2 rounded-lg transition-colors ${aiExcluded ? 'bg-sky-100 text-primary-700 dark:bg-ink-800 dark:text-sky-300' : 'text-muted hover:bg-sky-50 dark:hover:bg-ink-800'}`}
-            >
-              {aiExcluded ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
+        {/* Footer Meta: Autosave status, Word count, Tags & Privacy */}
+        {!focusMode && (
+          <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
+            <div className="flex items-center gap-4 flex-wrap">
+              {draftSavedAt && (
+                <span className="inline-flex items-center gap-1 text-text">
+                  <FileCheck2 className="h-3.5 w-3.5" />
+                  <span>{t('write.draftSaved', { time: draftSavedAt })}</span>
+                </span>
+              )}
+              <span>{t('write.wordCount', { count: wordCount, defaultValue: `${wordCount} words` })}</span>
+              <span className="inline-flex items-center gap-1">
+                <Clock className="h-3 w-3" />
+                <span>{t('write.readingTime', { count: Math.max(1, Math.ceil(wordCount / 200)), defaultValue: `${Math.max(1, Math.ceil(wordCount / 200))} min read` })}</span>
+              </span>
+            </div>
 
-            {/* More */}
-            <button
-              type="button"
-              onClick={() => setShowMoreSheet(true)}
-              aria-label={t('common.more', 'More')}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-muted hover:bg-sky-50 dark:hover:bg-ink-800"
-            >
-              <MoreHorizontal className="w-4 h-4" />
-              <span className="hidden sm:inline">{t('common.more', 'More')}</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveDrawer(activeDrawer === 'tags' ? 'none' : 'tags')}
+                className="inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-card border border-border bg-surface text-text hover:bg-accent-tint"
+              >
+                <Tag className="w-3.5 h-3.5" />
+                <span>{tags.length > 0 ? `${t('write.tags', 'Tags')} (${tags.length})` : t('write.tags', 'Tags')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAiExcluded((prev) => !prev)}
+                className={`inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-card border ${
+                  aiExcluded ? 'bg-accent text-on-accent border-ink' : 'bg-surface text-text border-border hover:bg-accent-tint'
+                }`}
+              >
+                {aiExcluded ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                <span>{aiExcluded ? t('write.hiddenFromAI', 'Hidden from AI') : t('write.hideFromAI', 'Hide from AI')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowMoreSheet(true)}
+                className="inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-card border border-border bg-surface text-text hover:bg-accent-tint"
+              >
+                <MoreHorizontal className="w-3.5 h-3.5" />
+                <span>{t('common.more', 'More')}</span>
+              </button>
+            </div>
           </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleCancel}
-            >
-              {t('write.cancel', 'Cancel')}
-            </Button>
-            <Button
-              type="button"
-              variant="calm"
-              size="sm"
-              icon={Save}
-              onClick={handleSave}
-              disabled={!title.trim()}
-            >
-              {t('write.saveEntry', 'Save')}
-            </Button>
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* More Sheet: EmotionWheel, Focus Mode, Formatting, AI helpers */}
+      {/* More Sheet: Mood Score, EmotionWheel, AI helpers */}
       <BottomSheet
         open={showMoreSheet}
         onClose={() => setShowMoreSheet(false)}
         title={t('common.more', 'More')}
       >
         <div className="space-y-5">
-          {/* Focus Mode & Formatting */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border dark:border-ink-800">
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => editor?.chain().focus().toggleBold().run()}
-                aria-label="Bold"
-                className={`p-2 rounded-lg ${editor?.isActive('bold') ? 'bg-sky-100 text-primary-700 dark:bg-ink-800' : 'text-muted'}`}
-              >
-                <Bold className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => editor?.chain().focus().toggleItalic().run()}
-                aria-label="Italic"
-                className={`p-2 rounded-lg ${editor?.isActive('italic') ? 'bg-sky-100 text-primary-700 dark:bg-ink-800' : 'text-muted'}`}
-              >
-                <Italic className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => editor?.chain().focus().toggleBulletList().run()}
-                aria-label="Bullet list"
-                className={`p-2 rounded-lg ${editor?.isActive('bulletList') ? 'bg-sky-100 text-primary-700 dark:bg-ink-800' : 'text-muted'}`}
-              >
-                <List className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-                aria-label="Ordered list"
-                className={`p-2 rounded-lg ${editor?.isActive('orderedList') ? 'bg-sky-100 text-primary-700 dark:bg-ink-800' : 'text-muted'}`}
-              >
-                <ListOrdered className="w-4 h-4" />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setFocusMode((prev) => !prev);
-                setShowMoreSheet(false);
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-border dark:border-ink-800 text-text dark:text-sky-200"
-            >
-              {focusMode ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-              <span>{focusMode ? t('write.exitFocus', 'Exit focus') : t('write.focusMode', 'Focus mode')}</span>
-            </button>
-          </div>
-
-          {/* Mood Score */}
           <div>
             <div className="flex items-center justify-between text-xs mb-1">
-              <span className="font-medium text-text dark:text-sky-200">{t('diary.moodScoreLabel')}</span>
-              <span className="font-semibold text-primary-600">{moodScore}/10</span>
+              <span className="font-medium text-text">{t('diary.moodScoreLabel')}</span>
+              <span className="font-semibold text-text">{moodScore}/10</span>
             </div>
             <input
               type="range"
@@ -628,13 +674,12 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
               max="10"
               value={moodScore}
               onChange={(e) => setMoodScore(parseInt(e.target.value, 10))}
-              className="w-full accent-primary-600 cursor-pointer"
+              className="w-full accent-text cursor-pointer"
             />
           </div>
 
-          {/* Emotion Wheel */}
           <div>
-            <div className="flex items-center gap-1.5 text-xs font-medium text-text dark:text-sky-200 mb-2">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-text mb-2">
               <Sliders className="w-3.5 h-3.5" />
               <span>{t('diary.feelingsWheel', 'Feelings wheel')}</span>
             </div>
@@ -645,9 +690,8 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
             />
           </div>
 
-          {/* AI Helpers */}
           {settings.allowAIFeatures && !aiExcluded && (
-            <div className="pt-3 border-t border-border dark:border-ink-800 space-y-3">
+            <div className="pt-3 border-t border-border space-y-3">
               <div className="flex flex-wrap gap-2">
                 <Button
                   type="button"
@@ -684,7 +728,7 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
                         handleInsertStarter(s);
                         setShowMoreSheet(false);
                       }}
-                      className="w-full text-left p-2 rounded-xl text-xs bg-sky-50 dark:bg-ink-800 text-text dark:text-sky-200 hover:bg-sky-100"
+                      className="w-full text-left p-2.5 rounded-card text-xs bg-accent-tint text-text hover:bg-accent hover:text-on-accent transition-colors"
                     >
                       "{s}"
                     </button>
@@ -693,17 +737,19 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({ entry, onSave, onCance
               )}
             </div>
           )}
-
-          {/* Stats */}
-          <div className="flex items-center gap-4 text-xs text-muted pt-2 border-t border-border dark:border-ink-800">
-            <span>{t('write.wordCount', { count: wordCount, defaultValue: `${wordCount} words` })}</span>
-            <span className="flex items-center gap-1">
-              <Clock className="h-3 w-3" />
-              <span>{t('write.readingTime', { count: Math.max(1, Math.ceil(wordCount / 200)), defaultValue: `${Math.max(1, Math.ceil(wordCount / 200))} min read` })}</span>
-            </span>
-          </div>
         </div>
       </BottomSheet>
+
+      <ConfirmDialog
+        isOpen={confirmDiscard}
+        onClose={() => setConfirmDiscard(false)}
+        onConfirm={handleConfirmDiscard}
+        title={t('write.discardTitle', 'Discard changes?')}
+        message={t('write.discardMessage', 'You have unsaved changes. Discard them and go back?')}
+        confirmText={t('write.discardConfirm', 'Discard')}
+        cancelText={t('common.cancel', 'Cancel')}
+        variant="danger"
+      />
     </div>
   );
 };

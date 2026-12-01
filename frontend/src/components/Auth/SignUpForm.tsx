@@ -1,241 +1,272 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
-import { Mail, Lock, User, Eye, EyeOff, BookOpen, CheckCircle2 } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { Button, Card } from '../common';
 
 interface SignUpFormProps {
-  onToggleForm: () => void;
+ onToggleForm: () => void;
 }
 
 export const SignUpForm: React.FC<SignUpFormProps> = ({ onToggleForm }) => {
-  const { t } = useTranslation();
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [ageConfirmed, setAgeConfirmed] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [slowNotice, setSlowNotice] = useState(false);
+ const { t } = useTranslation();
+ const [name, setName] = useState('');
+ const [email, setEmail] = useState('');
+ const [password, setPassword] = useState('');
+ const [confirmPassword, setConfirmPassword] = useState('');
+ const [ageConfirmed, setAgeConfirmed] = useState(false);
+ const [showPassword, setShowPassword] = useState(false);
+ const [error, setError] = useState('');
+ const [loading, setLoading] = useState(false);
+ const [slowNotice, setSlowNotice] = useState(false);
 
-  useEffect(() => {
-    if (!loading) {
-      setSlowNotice(false);
-      return;
-    }
-    const timer = setTimeout(() => setSlowNotice(true), 3500);
-    return () => clearTimeout(timer);
-  }, [loading]);
-  const { register } = useAuth();
+ useEffect(() => {
+ if (!loading) {
+ setSlowNotice(false);
+ return;
+ }
+ const timer = setTimeout(() => setSlowNotice(true), 3500);
+ return () => clearTimeout(timer);
+ }, [loading]);
+ const { register } = useAuth();
 
-  const hasMinLength = password.length >= 8 && password.length <= 72;
-  const hasLetter = /[a-zA-Z]/.test(password);
-  const hasNumber = /[0-9]/.test(password);
+ const hasMinLength = password.length >= 8 && password.length <= 72;
+ const hasLetter = /[a-zA-Z]/.test(password);
+ const hasNumber = /[0-9]/.test(password);
+ const hasExtra = password.length >= 12 || /[^a-zA-Z0-9]/.test(password);
+ const strengthScore = [hasMinLength, hasLetter, hasNumber, hasExtra].filter(Boolean).length;
+ const strengthLabel =
+   strengthScore <= 1
+     ? t('auth.strengthWeak', 'Weak')
+     : strengthScore === 2
+     ? t('auth.strengthFair', 'Fair')
+     : strengthScore === 3
+     ? t('auth.strengthGood', 'Good')
+     : t('auth.strengthStrong', 'Strong');
+ const strengthColor =
+   strengthScore <= 1
+     ? 'bg-danger'
+     : strengthScore === 2
+     ? 'bg-peach'
+     : strengthScore === 3
+     ? 'bg-primary-500'
+     : 'bg-sage';
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
+ const handleSubmit = async (e: React.FormEvent) => {
+ e.preventDefault();
+ setError('');
 
-    if (!name.trim()) {
-      setError('Please provide your name');
-      return;
-    }
+ if (!name.trim()) {
+ setError('Please provide your name');
+ return;
+ }
 
-    if (!hasMinLength || !hasLetter || !hasNumber) {
-      setError('Password must be 8-72 characters and contain both letters and numbers');
-      return;
-    }
+ if (!hasMinLength || !hasLetter || !hasNumber) {
+ setError('Password must be 8-72 characters and contain both letters and numbers');
+ return;
+ }
 
-    if (password !== confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
+ if (password !== confirmPassword) {
+ setError('Passwords do not match');
+ return;
+ }
 
-    if (!ageConfirmed) {
-      setError(t('auth.ageConfirmRequired'));
-      return;
-    }
+ if (!ageConfirmed) {
+ setError(t('auth.ageConfirmRequired'));
+ return;
+ }
 
-    setLoading(true);
+ setLoading(true);
 
-    try {
-      await register(name.trim(), email.trim(), password, ageConfirmed);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Registration failed');
-    } finally {
-      setLoading(false);
-    }
-  };
+ try {
+ await register(name.trim(), email.trim(), password, ageConfirmed);
+ } catch (err) {
+ setError(err instanceof Error ? err.message : 'Registration failed');
+ } finally {
+ setLoading(false);
+ }
+ };
 
-  return (
-    <Card className="p-8 shadow-xl border-border dark:border-ink-800">
-      <div className="text-center mb-6">
-        <div className="inline-flex items-center justify-center w-12 h-12 bg-sky-300 text-ink-950 rounded-2xl mb-3">
-          <BookOpen className="w-6 h-6" />
-        </div>
-        <h2 className="text-2xl font-serif font-bold text-ink-900 dark:text-sky-50">{t('auth.registerTitle')}</h2>
-      </div>
+ return (
+ <Card className="p-6 sm:p-8 shadow-card border-border min-h-[520px] flex flex-col justify-center">
+ <div className="text-center mb-6">
+ <h2 className="text-2xl font-serif font-bold text-text ">{t('auth.registerTitle')}</h2>
+ </div>
 
-      {error && (
-        <div className="mb-5 p-3.5 bg-danger-soft/10 border border-danger-soft/30 rounded-xl text-sm text-danger-soft dark:text-red-300">
-          {error}
-        </div>
-      )}
+ {error && (
+ <div className="mb-5 p-3.5 bg-danger/10 border border-danger rounded-xl text-sm text-danger font-medium">
+ {error}
+ </div>
+ )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label htmlFor="signup-name" className="block text-xs font-semibold uppercase tracking-wider text-text dark:text-sky-200 mb-1.5">
-            {t('auth.nameLabel')}
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted">
-              <User className="h-4 w-4" />
-            </div>
-            <input
-              id="signup-name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              className="block w-full pl-10 pr-3 py-2.5 bg-white dark:bg-[#0f172a] border border-border dark:border-text rounded-xl text-sm text-ink-900 dark:text-sky-100 placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-colors"
-              placeholder="Your name"
-              autoComplete="name"
-            />
-          </div>
-        </div>
+ <form onSubmit={handleSubmit} className="space-y-4">
+ <div>
+ <label htmlFor="signup-name" className="block text-xs font-semibold uppercase tracking-wider text-text mb-1.5">
+ {t('auth.nameLabel')}
+ </label>
+ <div className="relative">
+ <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted">
+ <User className="h-4 w-4" />
+ </div>
+ <input
+ id="signup-name"
+ type="text"
+ value={name}
+ onChange={(e) => setName(e.target.value)}
+ required
+ className="block w-full pl-10 pr-3 py-2.5 bg-surface border border-border rounded-xl text-sm text-text placeholder-muted focus:outline-none focus:ring-2 focus:ring-border focus:border-transparent transition-colors"
+ placeholder="Your name"
+ autoComplete="name"
+ />
+ </div>
+ </div>
 
-        <div>
-          <label htmlFor="signup-email" className="block text-xs font-semibold uppercase tracking-wider text-text dark:text-sky-200 mb-1.5">
-            {t('auth.emailLabel')}
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted">
-              <Mail className="h-4 w-4" />
-            </div>
-            <input
-              id="signup-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              className="block w-full pl-10 pr-3 py-2.5 bg-white dark:bg-[#0f172a] border border-border dark:border-text rounded-xl text-sm text-ink-900 dark:text-sky-100 placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-colors"
-              placeholder="you@example.com"
-              autoComplete="email"
-            />
-          </div>
-        </div>
+ <div>
+ <label htmlFor="signup-email" className="block text-xs font-semibold uppercase tracking-wider text-text mb-1.5">
+ {t('auth.emailLabel')}
+ </label>
+ <div className="relative">
+ <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted">
+ <Mail className="h-4 w-4" />
+ </div>
+ <input
+ id="signup-email"
+ type="email"
+ value={email}
+ onChange={(e) => setEmail(e.target.value)}
+ required
+ className="block w-full pl-10 pr-3 py-2.5 bg-surface border border-border rounded-xl text-sm text-text placeholder-muted focus:outline-none focus:ring-2 focus:ring-border focus:border-transparent transition-colors"
+ placeholder="you@example.com"
+ autoComplete="email"
+ />
+ </div>
+ </div>
 
-        <div>
-          <label htmlFor="signup-password" className="block text-xs font-semibold uppercase tracking-wider text-text dark:text-sky-200 mb-1.5">
-            {t('auth.passwordLabel')}
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted">
-              <Lock className="h-4 w-4" />
-            </div>
-            <input
-              id="signup-password"
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              className="block w-full pl-10 pr-11 py-2.5 bg-white dark:bg-[#0f172a] border border-border dark:border-text rounded-xl text-sm text-ink-900 dark:text-sky-100 placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-colors"
-              placeholder="At least 8 characters"
-              autoComplete="new-password"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-muted hover:text-muted dark:hover:text-border"
-            >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
+ <div>
+ <label htmlFor="signup-password" className="block text-xs font-semibold uppercase tracking-wider text-text mb-1.5">
+ {t('auth.passwordLabel')}
+ </label>
+ <div className="relative">
+ <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted">
+ <Lock className="h-4 w-4" />
+ </div>
+ <input
+ id="signup-password"
+ type={showPassword ? 'text' : 'password'}
+ value={password}
+ onChange={(e) => setPassword(e.target.value)}
+ required
+ className="block w-full pl-10 pr-11 py-2.5 bg-surface border border-border rounded-xl text-sm text-text placeholder-muted focus:outline-none focus:ring-2 focus:ring-border focus:border-transparent transition-colors"
+ placeholder="At least 8 characters"
+ autoComplete="new-password"
+ />
+ <button
+ type="button"
+ onClick={() => setShowPassword(!showPassword)}
+ aria-label={showPassword ? 'Hide password' : 'Show password'}
+ className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-muted hover:text-muted "
+ >
+ {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+ </button>
+ </div>
 
-          {password && (
-            <div className="mt-2 flex items-center gap-3 text-xs text-muted">
-              <span className={`inline-flex items-center gap-1 ${hasMinLength ? 'text-text dark:text-sky-200 font-medium' : ''}`}>
-                <CheckCircle2 className={`w-3.5 h-3.5 ${hasMinLength ? 'text-primary-600' : 'text-sky-200'}`} />
-                {t('auth.charMin')}
-              </span>
-              <span className={`inline-flex items-center gap-1 ${hasLetter ? 'text-text dark:text-sky-200 font-medium' : ''}`}>
-                <CheckCircle2 className={`w-3.5 h-3.5 ${hasLetter ? 'text-primary-600' : 'text-sky-200'}`} />
-                {t('auth.letters')}
-              </span>
-              <span className={`inline-flex items-center gap-1 ${hasNumber ? 'text-text dark:text-sky-200 font-medium' : ''}`}>
-                <CheckCircle2 className={`w-3.5 h-3.5 ${hasNumber ? 'text-primary-600' : 'text-sky-200'}`} />
-                {t('auth.numbers')}
-              </span>
-            </div>
-          )}
-        </div>
+ {password && (
+ <div className="mt-2.5 space-y-2">
+ <div className="flex items-center gap-1.5" aria-label={strengthLabel}>
+ {[1, 2, 3, 4].map((seg) => (
+ <span
+ key={seg}
+ className={`h-1.5 flex-1 rounded-chip transition-colors ${
+ seg <= strengthScore ? strengthColor : 'bg-surface-subtle'
+ }`}
+ />
+ ))}
+ <span className="text-xs font-semibold text-muted ml-1.5">{strengthLabel}</span>
+ </div>
+ <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+ <span className={`inline-flex items-center gap-1 ${hasMinLength ? 'text-sage font-medium' : ''}`}>
+ <CheckCircle2 className={`w-3.5 h-3.5 ${hasMinLength ? 'text-sage' : 'text-muted'}`} />
+ {t('auth.charMin')}
+ </span>
+ <span className={`inline-flex items-center gap-1 ${hasLetter ? 'text-sage font-medium' : ''}`}>
+ <CheckCircle2 className={`w-3.5 h-3.5 ${hasLetter ? 'text-sage' : 'text-muted'}`} />
+ {t('auth.letters')}
+ </span>
+ <span className={`inline-flex items-center gap-1 ${hasNumber ? 'text-sage font-medium' : ''}`}>
+ <CheckCircle2 className={`w-3.5 h-3.5 ${hasNumber ? 'text-sage' : 'text-muted'}`} />
+ {t('auth.numbers')}
+ </span>
+ </div>
+ </div>
+ )}
+ </div>
 
-        <div>
-          <label htmlFor="signup-confirm-password" className="block text-xs font-semibold uppercase tracking-wider text-text dark:text-sky-200 mb-1.5">
-            {t('auth.confirmNewPasswordLabel')}
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted">
-              <Lock className="h-4 w-4" />
-            </div>
-            <input
-              id="signup-confirm-password"
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-              className="block w-full pl-10 pr-3 py-2.5 bg-white dark:bg-[#0f172a] border border-border dark:border-text rounded-xl text-sm text-ink-900 dark:text-sky-100 placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-colors"
-              placeholder="Re-enter password"
-              autoComplete="new-password"
-            />
-          </div>
-        </div>
+ <div>
+ <label htmlFor="signup-confirm-password" className="block text-xs font-semibold uppercase tracking-wider text-text mb-1.5">
+ {t('auth.confirmNewPasswordLabel')}
+ </label>
+ <div className="relative">
+ <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted">
+ <Lock className="h-4 w-4" />
+ </div>
+ <input
+ id="signup-confirm-password"
+ type="password"
+ value={confirmPassword}
+ onChange={(e) => setConfirmPassword(e.target.value)}
+ required
+ className="block w-full pl-10 pr-3 py-2.5 bg-surface border border-border rounded-xl text-sm text-text placeholder-muted focus:outline-none focus:ring-2 focus:ring-border focus:border-transparent transition-colors"
+ placeholder="Re-enter password"
+ autoComplete="new-password"
+ />
+ </div>
+ {confirmPassword && password !== confirmPassword && (
+ <p className="text-xs text-danger mt-1">{t('auth.passwordsMismatch', 'Passwords do not match yet')}</p>
+ )}
+ </div>
 
-        <div className="flex items-start gap-2.5 pt-1">
-          <input
-            id="signup-age-confirm"
-            type="checkbox"
-            checked={ageConfirmed}
-            onChange={(e) => setAgeConfirmed(e.target.checked)}
-            required
-            className="mt-0.5 h-4 w-4 rounded border-sky-200 text-primary-600 focus:ring-primary-500"
-          />
-          <label htmlFor="signup-age-confirm" className="text-xs text-text dark:text-sky-200 leading-snug cursor-pointer">
-            {t('auth.ageConfirmLabel')}
-          </label>
-        </div>
+ <div className="flex items-start gap-2.5 pt-1">
+ <input
+ id="signup-age-confirm"
+ type="checkbox"
+ checked={ageConfirmed}
+ onChange={(e) => setAgeConfirmed(e.target.checked)}
+ required
+ className="mt-0.5 h-4 w-4 rounded border-border text-text focus:ring-border"
+ />
+ <label htmlFor="signup-age-confirm" className="text-xs text-text leading-snug cursor-pointer">
+ {t('auth.ageConfirmLabel')}
+ </label>
+ </div>
 
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          loading={loading}
-          className="w-full mt-2"
-        >
-          {loading ? t('auth.registering') : t('auth.registerButton')}
-        </Button>
+ <Button
+ type="submit"
+ variant="primary"
+ size="lg"
+ loading={loading}
+ className="w-full mt-2"
+ >
+ {loading ? t('auth.registering') : t('auth.registerButton')}
+ </Button>
 
-        {slowNotice && (
-          <p className="text-xs text-center text-muted dark:text-muted animate-fade-in bg-sky-50 dark:bg-ink-900 p-2 rounded-lg border border-border dark:border-ink-800">
-            {t('auth.serverWakeNotice')}
-          </p>
-        )}
-      </form>
+ {slowNotice && (
+ <p className="text-xs text-center text-muted animate-fade-in bg-accent-tint p-2 rounded-lg border border-border ">
+ {t('auth.serverWakeNotice')}
+ </p>
+ )}
+ </form>
 
-      <div className="mt-6 pt-5 border-t border-sky-100 dark:border-ink-800 text-center">
-        <p className="text-xs text-muted dark:text-muted">
-          {t('auth.haveAccountPrompt')}{' '}
-          <button
-            onClick={onToggleForm}
-            className="font-semibold text-primary-600 dark:text-primary-400 hover:underline"
-          >
-            {t('auth.signInLink')}
-          </button>
-        </p>
-      </div>
-    </Card>
-  );
+ <div className="mt-6 pt-5 border-t border-border text-center">
+ <p className="text-xs text-muted ">
+ {t('auth.haveAccountPrompt')}{' '}
+ <button
+ onClick={onToggleForm}
+ className="font-semibold text-text hover:underline"
+ >
+ {t('auth.signInLink')}
+ </button>
+ </p>
+ </div>
+ </Card>
+ );
 };

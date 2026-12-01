@@ -8,6 +8,7 @@ const {
 } = require('../utils/validate');
 const {
   deleteCloudinaryMedia,
+  isCloudinaryConfigured,
   isValidCloudinaryUrl
 } = require('../config/cloudinary');
 const { checkRisk } = require('../utils/riskCheck');
@@ -33,11 +34,9 @@ function validateEntryMedia(media, userId) {
   if (media.length > 10) {
     return { valid: false, error: 'An entry can contain at most 10 media items' };
   }
-  if (media.length > 0 && !process.env.CLOUDINARY_CLOUD_NAME) {
-    return { valid: false, error: 'Cloudinary storage is not configured on this server' };
-  }
-
+  const cloudinaryReady = isCloudinaryConfigured();
   const expectedPrefix = `mydiary/user_${userId}/`;
+  const localUrlPattern = new RegExp(`^https?://[^/]+/uploads/user_${userId}/[a-zA-Z0-9._-]+$`);
   const validTypes = ['image', 'video', 'audio'];
   const cleaned = [];
 
@@ -52,8 +51,9 @@ function validateEntryMedia(media, userId) {
     if (!item.publicId.startsWith(expectedPrefix)) {
       return { valid: false, error: 'Media asset does not belong to your account' };
     }
-    if (!isValidCloudinaryUrl(item.url)) {
-      return { valid: false, error: 'Media URLs must originate from the verified Cloudinary storage' };
+    const validUrl = cloudinaryReady ? isValidCloudinaryUrl(item.url) : localUrlPattern.test(item.url);
+    if (!validUrl) {
+      return { valid: false, error: 'Media URLs must originate from the verified storage' };
     }
     if (item.caption) {
       const rawCaption = stripAllTags(String(item.caption));

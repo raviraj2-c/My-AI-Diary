@@ -182,8 +182,9 @@ describe('AI Endpoints, Safeguards & Mocked LLM', () => {
           endDate: '2026-02-28T23:59:59.999Z'
         });
 
-      // Assert 503 response
-      expect(res.status).toBe(503);
+      // Assert 502 STORY_FAILED response
+      expect(res.status).toBe(502);
+      expect(res.body.code).toBe('STORY_FAILED');
       expect(res.body.message).toContain("We couldn't make your story this time. Please try again.");
 
       // Assert it retried exactly once (total 2 calls)
@@ -314,7 +315,7 @@ describe('AI Endpoints, Safeguards & Mocked LLM', () => {
       for (const favTitle of favoriteTitles) {
         expect(promptArg).toContain(favTitle);
       }
-      const entryBlocks = promptArg.match(/"index":\s*\d+/g) || [];
+      const entryBlocks = promptArg.match(/<diary_entry\s+id="\d+"/g) || [];
       expect(entryBlocks.length).toBe(40);
       spy.mockRestore();
     });

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StorybookExport } from '../../types';
-import { Sparkles, Heart, Compass, Search, Sun } from 'lucide-react';
+import { Sparkles, Heart, Compass, Search, Sun, type LucideIcon } from 'lucide-react';
 
 interface StoryCoverProps {
   theme: StorybookExport['theme'];
@@ -15,48 +15,54 @@ interface StoryCoverProps {
 const themeStyles: Record<
   StorybookExport['theme'],
   {
-    gradient: string;
-    border: string;
-    accent: string;
-    Icon: React.ComponentType<{ className?: string }>;
-    motif: string;
+    coverClass: string;
+    borderClass: string;
+    spineClass: string;
+    badgeClass: string;
+    Icon: LucideIcon;
+    pattern: 'solid' | 'dots' | 'grid' | 'lines' | 'frame';
   }
 > = {
   romantic: {
-    gradient: ' via-pink-900 ',
-    border: 'border-danger',
-    accent: 'text-danger',
+    coverClass: 'bg-accent text-on-accent',
+    borderClass: 'border-ink',
+    spineClass: 'bg-ink',
+    badgeClass: 'bg-surface text-ink border border-ink',
     Icon: Heart,
-    motif: '💌'
+    pattern: 'dots',
   },
   dramatic: {
-    gradient: '  ',
-    border: 'border-sky-400',
-    accent: 'text-sky-200',
+    coverClass: 'bg-ink text-white',
+    borderClass: 'border-ink',
+    spineClass: 'bg-accent',
+    badgeClass: 'bg-accent text-on-accent border border-ink',
     Icon: Sparkles,
-    motif: '🎭'
+    pattern: 'frame',
   },
   adventure: {
-    gradient: '  ',
-    border: 'border-sky-400',
-    accent: 'text-sky-200',
+    coverClass: 'bg-surface text-text',
+    borderClass: 'border-text',
+    spineClass: 'bg-accent',
+    badgeClass: 'bg-accent text-on-accent border border-ink',
     Icon: Compass,
-    motif: '🧭'
+    pattern: 'lines',
   },
   mystery: {
-    gradient: '  ',
-    border: 'border-sky-400/30',
-    accent: 'text-sky-200',
+    coverClass: 'bg-ink text-white',
+    borderClass: 'border-accent',
+    spineClass: 'bg-surface',
+    badgeClass: 'bg-surface text-ink border border-ink',
     Icon: Search,
-    motif: '🔍'
+    pattern: 'grid',
   },
   comedy: {
-    gradient: '  to-yellow-950',
-    border: 'border-sky-400',
-    accent: 'text-sky-200',
+    coverClass: 'bg-accent-tint text-text',
+    borderClass: 'border-text',
+    spineClass: 'bg-ink',
+    badgeClass: 'bg-accent text-on-accent border border-ink',
     Icon: Sun,
-    motif: '☀️'
-  }
+    pattern: 'solid',
+  },
 };
 
 export const StoryCover: React.FC<StoryCoverProps> = ({
@@ -65,16 +71,17 @@ export const StoryCover: React.FC<StoryCoverProps> = ({
   protagonist,
   timeframe,
   size = 'md',
-  className = ''
+  className = '',
 }) => {
   const { t } = useTranslation();
   const current = themeStyles[theme] || themeStyles.dramatic;
+  const ThemeIcon = current.Icon;
 
   const sizeClasses = {
     sm: 'w-full aspect-[3/4] p-3 text-center',
     md: 'w-full aspect-[3/4.2] p-5 text-center',
     lg: 'w-72 aspect-[3/4.4] p-6 text-center',
-    full: 'max-w-md w-full aspect-[3/4.5] p-8 text-center'
+    full: 'max-w-md w-full aspect-[3/4.5] p-8 text-center',
   }[size];
 
   const formatDate = (d: Date) =>
@@ -82,92 +89,54 @@ export const StoryCover: React.FC<StoryCoverProps> = ({
 
   return (
     <div
-      className={`relative select-none overflow-hidden rounded-2xl bg-surface ${current.gradient} ${current.border} border shadow-soft-xl flex flex-col justify-between items-center text-white ${sizeClasses} ${className}`}
-      style={{
-        boxShadow: '0 20px 40px -15px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.15)'
-      }}
+      className={`relative select-none overflow-hidden rounded-card border ${current.coverClass} ${current.borderClass} flex flex-col justify-between items-center ${sizeClasses} ${className}`}
     >
-      {/* Subtle decorative book spine shading on left */}
-      <div className="absolute top-0 bottom-0 left-0 w-3 bg-surface from-black/50 to-transparent pointer-events-none" />
-      <div className="absolute top-0 bottom-0 left-3 w-px bg-white/10 pointer-events-none" />
+      {/* Book spine */}
+      <div className={`absolute top-0 bottom-0 left-0 w-2.5 ${current.spineClass} pointer-events-none`} />
 
-      {/* Subtle corner ornamental SVG frames */}
-      <svg
-        className="absolute top-2 left-4 w-6 h-6 text-white/20 pointer-events-none"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      >
-        <path d="M4 12V4h8" />
-      </svg>
-      <svg
-        className="absolute top-2 right-4 w-6 h-6 text-white/20 pointer-events-none"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      >
-        <path d="M20 12V4h-8" />
-      </svg>
-      <svg
-        className="absolute bottom-2 left-4 w-6 h-6 text-white/20 pointer-events-none"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      >
-        <path d="M4 12v8h8" />
-      </svg>
-      <svg
-        className="absolute bottom-2 right-4 w-6 h-6 text-white/20 pointer-events-none"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      >
-        <path d="M20 12v8h-8" />
-      </svg>
+      {/* Minimal corner ornament */}
+      <div
+        className="absolute top-3 right-3 w-4 h-4 border-t-2 border-r-2 border-current opacity-35 rounded-tr-sm pointer-events-none"
+        aria-hidden="true"
+      />
 
-      {/* Top Header & Emblem */}
-      <div className="pt-2 flex flex-col items-center gap-1 z-10">
-        <span className="text-xl" role="img" aria-label={theme}>
-          {current.motif}
-        </span>
-        <span className="text-[10px] tracking-widest uppercase font-mono font-semibold text-white/60">
-          {t('storybook.memoir')}
+      {/* Top badge */}
+      <div className="relative z-10 mt-2 pl-2">
+        <span
+          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-chip text-[11px] font-medium uppercase tracking-wider ${current.badgeClass}`}
+        >
+          <ThemeIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
+          {t(`storyThemes.${theme}`, theme)}
         </span>
       </div>
 
-      {/* Center Story Title & Protagonist */}
-      <div className="my-auto px-2 z-10 space-y-2">
+      {/* Center title */}
+      <div className="relative z-10 my-auto px-2 pl-3">
+        <div className="w-8 h-px bg-current opacity-30 mx-auto mb-3" />
         <h3
-          className={`font-serif font-bold tracking-tight text-white line-clamp-3 leading-snug ${
-            size === 'sm' ? 'text-sm' : size === 'md' ? 'text-lg' : 'text-2xl'
-          }`}
+          className={`font-serif font-semibold leading-snug tracking-tight line-clamp-3 ${size === 'sm' ? 'text-sm' : size === 'md' ? 'text-base' : size === 'lg' ? 'text-lg' : 'text-xl'
+            }`}
         >
           {title}
         </h3>
-
+        <div className="w-8 h-px bg-current opacity-30 mx-auto mt-3" />
         {protagonist && (
-          <p className="text-xs font-medium text-white/80 italic truncate max-w-[200px] mx-auto">
-            {t('storybook.journeyOf', { protagonist })}
+          <p className="mt-2.5 text-xs font-sans opacity-80">
+            {t('stories.featuring', 'Featuring')} <span className="font-medium">{protagonist}</span>
           </p>
         )}
-
-        <div className="w-12 h-0.5 bg-white/20 mx-auto rounded-full my-1.5" />
       </div>
 
-      {/* Bottom Footer Info */}
-      <div className="pb-2 flex items-center justify-between w-full px-4 text-[10px] text-white/50 z-10 border-t border-white/10 pt-2 font-mono">
-        <span className="capitalize">{theme}</span>
+      {/* Footer */}
+      <div className="relative z-10 w-full pl-2 flex flex-col items-center gap-0.5 text-[11px] opacity-75">
         {timeframe && (
           <span>
-            {formatDate(timeframe.start)}
-            {timeframe.start.getTime() !== timeframe.end.getTime() &&
-              ` – ${formatDate(timeframe.end)}`}
+            {formatDate(timeframe.start)} – {formatDate(timeframe.end)}
           </span>
         )}
+        <span className="font-serif italic text-[10px]">
+          {t('stories.mindDiaryEdition', 'MindDiary Edition')}
+        </span>
       </div>
     </div>
   );

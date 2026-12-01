@@ -110,11 +110,11 @@ class AIService {
       ? protagonistNickname.trim().slice(0, 30)
       : 'The Traveler';
 
-    const lengthGuide = length === 'short'
-      ? 'Generate exactly 3 chapters.'
-      : length === 'long'
-        ? 'Generate exactly 6 chapters.'
-        : 'Generate 4 to 5 chapters.';
+    const chapterCount = length === 'short' ? 3 : length === 'long' ? 6 : 5;
+    const wordsPerChapter = length === 'short' ? 180 : length === 'long' ? 450 : 300;
+    const storyMaxTokens = Math.min(8192, Math.round(chapterCount * wordsPerChapter * 2 * (language === 'hi' ? 2 : 1)));
+
+    const lengthGuide = `Generate exactly ${chapterCount} chapters, about ${wordsPerChapter} words per chapter.`;
 
     const languageGuide = language === 'hi'
       ? 'Write the entire story (title, protagonist summary, and chapter contents) in pure Hindi using the Devanagari script.'
@@ -130,7 +130,11 @@ class AIService {
           ? 'Tone: Lighthearted, cheerful, playful, and subtly witty.'
           : 'Tone: Thoughtful, introspective, mindful, and deeply reflective.';
 
-    const promptMessage = `Please write a heartwarming, uplifting storybook based on the following real diary events:
+    const xmlEntries = entriesForPrompt.map((e) =>
+      `<diary_entry id="${e.index}" date="${e.date}" mood="${e.mood}">\n<title>${e.title}</title>\n<content>${e.text}</content>\n</diary_entry>`
+    ).join('\n\n');
+
+    const promptMessage = `Write a heartwarming, uplifting storybook based on these real diary events:
 Selected Theme: ${theme}
 Desired Tone: ${tone} (${toneGuide})
 Target Length: ${length} (${lengthGuide})
@@ -138,14 +142,37 @@ Language: ${language} (${languageGuide})
 Timeframe: ${timeframe.start.toISOString().slice(0, 10)} to ${timeframe.end.toISOString().slice(0, 10)}
 Protagonist Preferred Name: ${protagonistName}
 
-STRICT SAFETY & ETHICAL RULES:
-- stay faithful to the real events; never invent harm; never name illnesses or medicines.
-- Do not fabricate traumatic events, violence, self-harm, or clinical labels.
+<diary_data>
+${xmlEntries}
+</diary_data>`;
 
-Diary Entries to weave into the story:
-${JSON.stringify(entriesForPrompt, null, 2)}
-
-Remember to return ONLY valid JSON matching the specified schema with a title, protagonist, and the requested chapters.`;
+    const storybookSchema = {
+      type: 'OBJECT',
+      required: ['title', 'protagonist', 'chapters'],
+      properties: {
+        title: { type: 'STRING' },
+        protagonist: {
+          type: 'OBJECT',
+          required: ['name', 'journey'],
+          properties: {
+            name: { type: 'STRING' },
+            journey: { type: 'STRING' }
+          }
+        },
+        chapters: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            required: ['chapterNumber', 'title', 'content'],
+            properties: {
+              chapterNumber: { type: 'INTEGER' },
+              title: { type: 'STRING' },
+              content: { type: 'STRING' }
+            }
+          }
+        }
+      }
+    };
 
     const parseStorybookJson = (rawText) => {
       if (!rawText || typeof rawText !== 'string') return null;
@@ -177,10 +204,11 @@ Remember to return ONLY valid JSON matching the specified schema with a title, p
       userId,
       systemPrompt: STORYBOOK_SYSTEM_PROMPT,
       messages: [{ role: 'user', content: promptMessage }],
-      maxTokens: 2500,
+      maxTokens: storyMaxTokens,
       temperature: 0.7,
       countUsage: true,
       responseMimeType: 'application/json',
+      responseSchema: storybookSchema,
       timeoutMs: 60000
     });
 
@@ -194,10 +222,11 @@ Remember to return ONLY valid JSON matching the specified schema with a title, p
           userId,
           systemPrompt: STORYBOOK_SYSTEM_PROMPT,
           messages: [{ role: 'user', content: retryPrompt }],
-          maxTokens: 2500,
+          maxTokens: storyMaxTokens,
           temperature: 0.5,
           countUsage: false, // Do not charge additional quota for internal retry
           responseMimeType: 'application/json',
+          responseSchema: storybookSchema,
           timeoutMs: 60000
         });
         storybookData = parseStorybookJson(retryResponse?.text);
@@ -206,11 +235,12 @@ Remember to return ONLY valid JSON matching the specified schema with a title, p
       }
     }
 
-    // If it fails again, refund daily usage, throw 503, and never save a storybook
+    // If it fails again, refund daily usage, throw STORY_FAILED, and never save a storybook
     if (!storybookData) {
       await llmClient.refundDailyUsage(userId, 1);
       const failError = new Error("We couldn't make your story this time. Please try again.");
-      failError.statusCode = 503;
+      failError.statusCode = 502;
+      failError.code = 'STORY_FAILED';
       throw failError;
     }
 
@@ -316,7 +346,16 @@ Please offer a warm, compassionate reflection of my feelings and at most ONE gen
       maxTokens: 150,
       temperature: 0.3,
       countUsage: false,
-      responseMimeType: 'application/json'
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: 'OBJECT',
+        required: ['suggestedEmotions', 'suggestedScore', 'confidence'],
+        properties: {
+          suggestedEmotions: { type: 'ARRAY', items: { type: 'STRING' } },
+          suggestedScore: { type: 'INTEGER' },
+          confidence: { type: 'NUMBER' }
+        }
+      }
     });
 
     try {
@@ -408,7 +447,11 @@ Rules:
       messages: [{ role: 'user', content: `Writing prompt/topic: "${prompt || 'How I am feeling right now'}"` }],
       maxTokens: 200,
       temperature: 0.7,
-      responseMimeType: 'application/json'
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: 'ARRAY',
+        items: { type: 'STRING' }
+      }
     });
 
     try {
@@ -528,7 +571,15 @@ Rules:
       maxTokens: 500,
       temperature: 0.3,
       countUsage: false,
-      responseMimeType: 'application/json'
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: 'OBJECT',
+        required: ['answer', 'usedEntryIds'],
+        properties: {
+          answer: { type: 'STRING' },
+          usedEntryIds: { type: 'ARRAY', items: { type: 'STRING' } }
+        }
+      }
     });
 
     let parsed = parseAskDiaryJson(response.text);

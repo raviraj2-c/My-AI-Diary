@@ -127,4 +127,28 @@ describe('Media Upload Security & Magic-Byte Validation', () => {
     expect(res.body.data.publicId).toBe(mockUploadResult.public_id);
     expect(res.body.data.type).toBe('image');
   });
+
+  it('local disk fallback: saves valid image to /uploads when Cloudinary is not configured', async () => {
+    jest.spyOn(cloudinaryConfig, 'isCloudinaryConfigured').mockReturnValue(false);
+    const validPngBuffer = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52
+    ]);
+
+    const res = await request(app)
+      .post('/api/upload')
+      .set('Authorization', `Bearer ${token}`)
+      .attach('file', validPngBuffer, { filename: 'local.png', contentType: 'image/png' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.url).toMatch(/\/uploads\/user_.*\/.*\.png$/);
+    expect(res.body.data.publicId).toMatch(/^mydiary\/user_.*\/.*\.png$/);
+
+    // Clean up local test file via DELETE endpoint
+    const delRes = await request(app)
+      .delete(`/api/upload/${res.body.data.publicId}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(delRes.status).toBe(200);
+  });
 });

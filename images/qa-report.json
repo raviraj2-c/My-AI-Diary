@@ -1,0 +1,1283 @@
+{
+  "startedAt": "2026-11-30T17:30:09.531Z",
+  "steps": [
+    {
+      "step": "01-auth-login.png",
+      "url": "/",
+      "issues": []
+    },
+    {
+      "step": "02-auth-login-invalid.png",
+      "url": "/",
+      "issues": [
+        {
+          "type": "visible-error-ui",
+          "detail": "Invalid credentials"
+        }
+      ]
+    },
+    {
+      "step": "03-auth-signup-filled.png",
+      "url": "/",
+      "issues": []
+    },
+    {
+      "step": "04-onboarding-step-1.png",
+      "url": "/",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "05-onboarding-step-2.png",
+      "url": "/",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "06-onboarding-step-3.png",
+      "url": "/",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "07-dashboard-light.png",
+      "url": "/",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "08-dashboard-dark.png",
+      "url": "/",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "09-dashboard-hindi.png",
+      "url": "/",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "10-sos-modal.png",
+      "url": "/",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "11-write-empty.png",
+      "url": "/write",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "12-write-filled.png",
+      "url": "/write",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "13-write-after-save.png",
+      "url": "/journal",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "14-journal-entries.png",
+      "url": "/journal",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "15-journal-calendar.png",
+      "url": "/journal",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "16-journal-search.png",
+      "url": "/journal",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "17-happy-box.png",
+      "url": "/journal?filter=favorites",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "18-mood-today.png",
+      "url": "/mood",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "19-mood-checkin-step2.png",
+      "url": "/mood",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "20-mood-after-checkin.png",
+      "url": "/mood",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "21-mood-trends.png",
+      "url": "/mood",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "22-mood-year.png",
+      "url": "/mood",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "23-calm-breathing.png",
+      "url": "/calm",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "24-calm-grounding.png",
+      "url": "/calm",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "25-calm-pmr.png",
+      "url": "/calm",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "26-calm-sounds.png",
+      "url": "/calm",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "27-calm-cbt.png",
+      "url": "/calm",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "28-calm-vent.png",
+      "url": "/calm",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "29-settings-main.png",
+      "url": "/settings",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "30-settings-ai-privacy.png",
+      "url": "/settings",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "31-settings-ai-enabled.png",
+      "url": "/settings",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "32-talk-initial.png",
+      "url": "/talk",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "33-talk-after-send.png",
+      "url": "/talk",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "34-talk-diary-mode.png",
+      "url": "/talk",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "35-stories-initial.png",
+      "url": "/stories",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "36-stories-generator.png",
+      "url": "/stories",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "37-stories-after-generate.png",
+      "url": "/stories",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "38-letters-initial.png",
+      "url": "/letters",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "39-letters-compose.png",
+      "url": "/letters",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "40-student-hub.png",
+      "url": "/student",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "41-self-check.png",
+      "url": "/self-check",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "42-gratitude.png",
+      "url": "/gratitude",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "43-export.png",
+      "url": "/export",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "step": "44-privacy.png",
+      "url": "/privacy",
+      "issues": []
+    },
+    {
+      "step": "45-mobile-dashboard.png",
+      "url": "/",
+      "issues": [
+        {
+          "type": "broken-image",
+          "detail": "src=/images/calm-lake.webp"
+        }
+      ]
+    },
+    {
+      "step": "46-mobile-write.png",
+      "url": "/write",
+      "issues": []
+    },
+    {
+      "step": "47-mobile-journal.png",
+      "url": "/journal",
+      "issues": []
+    },
+    {
+      "step": "48-mobile-mood.png",
+      "url": "/mood",
+      "issues": []
+    },
+    {
+      "step": "49-mobile-calm.png",
+      "url": "/calm",
+      "issues": []
+    },
+    {
+      "step": "50-mobile-talk.png",
+      "url": "/talk",
+      "issues": []
+    },
+    {
+      "step": "51-mobile-settings.png",
+      "url": "/settings",
+      "issues": []
+    }
+  ],
+  "consoleErrors": [
+    {
+      "step": "auth-login-invalid",
+      "text": "API Request Error: Error: Invalid credentials\n    at apiRequest (http://localhost:5173/src/config/api.ts:160:16)\n    at async AuthService.login (http://localhost:5173/src/services/authService.ts:23:17)\n    at async login (http://localhost:5173/src/contexts/AuthContext.tsx:52:21)\n    at async handleSubmit (http://localhost:5173/src/components/Auth/LoginForm.tsx?t=1796058986231:32:4)"
+    },
+    {
+      "step": "auth-login-invalid",
+      "text": "AuthService: Login error: Error: Invalid credentials\n    at apiRequest (http://localhost:5173/src/config/api.ts:160:16)\n    at async AuthService.login (http://localhost:5173/src/services/authService.ts:23:17)\n    at async login (http://localhost:5173/src/contexts/AuthContext.tsx:52:21)\n    at async handleSubmit (http://localhost:5173/src/components/Auth/LoginForm.tsx?t=1796058986231:32:4)"
+    },
+    {
+      "step": "auth-login-invalid",
+      "text": "Login failed: Error: Invalid credentials\n    at apiRequest (http://localhost:5173/src/config/api.ts:160:16)\n    at async AuthService.login (http://localhost:5173/src/services/authService.ts:23:17)\n    at async login (http://localhost:5173/src/contexts/AuthContext.tsx:52:21)\n    at async handleSubmit (http://localhost:5173/src/components/Auth/LoginForm.tsx?t=1796058986231:32:4)"
+    }
+  ],
+  "pageErrors": [],
+  "networkErrors": [
+    {
+      "step": "talk-chat",
+      "status": "FAILED",
+      "url": "http://localhost:5000/api/auth/settings",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "step": "letters",
+      "status": "FAILED",
+      "url": "http://localhost:5000/api/ai/generate-storybook",
+      "failure": "net::ERR_ABORTED"
+    }
+  ],
+  "domIssues": [
+    {
+      "label": "onboarding-step-1",
+      "url": "/",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "onboarding-step-2",
+      "url": "/",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "onboarding-step-3",
+      "url": "/",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "dashboard-light",
+      "url": "/",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "dashboard-dark",
+      "url": "/",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "dashboard-hindi",
+      "url": "/",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "sos-modal",
+      "url": "/",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "write-empty",
+      "url": "/write",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "write-filled",
+      "url": "/write",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "write-after-save",
+      "url": "/journal",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "journal-entries",
+      "url": "/journal",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "journal-calendar",
+      "url": "/journal",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "journal-search",
+      "url": "/journal",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "happy-box",
+      "url": "/journal?filter=favorites",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "mood-today",
+      "url": "/mood",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "mood-checkin-step2",
+      "url": "/mood",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "mood-after-checkin",
+      "url": "/mood",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "mood-trends",
+      "url": "/mood",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "mood-year",
+      "url": "/mood",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "calm-breathing",
+      "url": "/calm",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "calm-grounding",
+      "url": "/calm",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "calm-pmr",
+      "url": "/calm",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "calm-sounds",
+      "url": "/calm",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "calm-cbt",
+      "url": "/calm",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "calm-vent",
+      "url": "/calm",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "settings-main",
+      "url": "/settings",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "settings-ai-privacy",
+      "url": "/settings",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "settings-ai-enabled",
+      "url": "/settings",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "talk-initial",
+      "url": "/talk",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "talk-after-send",
+      "url": "/talk",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "talk-diary-mode",
+      "url": "/talk",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "stories-initial",
+      "url": "/stories",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "stories-generator",
+      "url": "/stories",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "stories-after-generate",
+      "url": "/stories",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "letters-initial",
+      "url": "/letters",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "letters-compose",
+      "url": "/letters",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "student-hub",
+      "url": "/student",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "self-check",
+      "url": "/self-check",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "gratitude",
+      "url": "/gratitude",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "export",
+      "url": "/export",
+      "issues": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "label": "mobile-dashboard",
+      "url": "/",
+      "issues": [
+        {
+          "type": "broken-image",
+          "detail": "src=/images/calm-lake.webp"
+        }
+      ]
+    }
+  ],
+  "errorScreenshots": [
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\01-onboarding-step-1.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\02-onboarding-step-2.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\03-onboarding-step-3.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\04-dashboard-light.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\05-dashboard-dark.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\06-dashboard-hindi.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\07-sos-modal.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\08-write-empty.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\09-write-filled.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\10-write-after-save.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\11-journal-entries.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\12-journal-calendar.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\13-journal-search.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\14-happy-box.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\15-mood-today.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\16-mood-checkin-step2.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\17-mood-after-checkin.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\18-mood-trends.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\19-mood-year.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\20-calm-breathing.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\21-calm-grounding.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\22-calm-pmr.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\23-calm-sounds.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\24-calm-cbt.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\25-calm-vent.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\26-settings-main.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\27-settings-ai-privacy.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\28-settings-ai-enabled.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\29-talk-initial.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\30-talk-after-send.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\31-talk-diary-mode.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\32-stories-initial.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\33-stories-generator.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\34-stories-after-generate.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\35-letters-initial.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\36-letters-compose.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\37-student-hub.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\38-self-check.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\39-gratitude.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\40-export.png",
+      "reason": [
+        {
+          "type": "sidebar-content-collision",
+          "detail": "Content left (224px) has 0px gap from sidebar right (224px)"
+        }
+      ]
+    },
+    {
+      "file": "d:\\collage project\\My-AI-Diary\\images\\error-images\\41-mobile-dashboard.png",
+      "reason": [
+        {
+          "type": "broken-image",
+          "detail": "src=/images/calm-lake.webp"
+        }
+      ]
+    }
+  ],
+  "finishedAt": "2026-11-30T17:32:30.152Z"
+}

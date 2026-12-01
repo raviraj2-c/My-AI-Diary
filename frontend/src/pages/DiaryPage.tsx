@@ -1,50 +1,106 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
 import { useDiary } from '../hooks/useDiary';
+import { DiaryService } from '../services/diaryService';
 import { DiaryEditor } from '../components/Diary/DiaryEditor';
 import { DiaryList } from '../components/Diary/DiaryList';
 import { DiaryEntry } from '../types';
-import { PenTool, ArrowLeft } from 'lucide-react';
-import { Button, ConfirmDialog } from '../components/common';
+import { PenTool } from 'lucide-react';
+import { Button, ConfirmDialog, Spinner } from '../components/common';
 import { useToast } from '../components/common/Toast';
 import { SafetyBanner } from '../components/Wellness/SafetyBanner';
 
-export const DiaryPage: React.FC = () => {
+interface DiaryPageProps {
+  mode?: 'list' | 'compose';
+}
+
+const buildDateEntry = (userId: string, dateVal: Date): DiaryEntry => ({
+  id: '',
+  userId,
+  title: '',
+  content: '',
+  tags: [],
+  mood: 'peaceful',
+  entryDate: dateVal,
+  date: dateVal,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+});
+
+export const DiaryPage: React.FC<DiaryPageProps> = ({ mode = 'list' }) => {
   const { user } = useAuth();
   const { t } = useTranslation();
   const { entries, saveEntry, updateEntry, deleteEntry, hasMore, loadMore, loading } = useDiary(user?.id || '');
   const location = useLocation();
   const navigate = useNavigate();
+  const params = useParams<{ id?: string }>();
+  const [searchParams] = useSearchParams();
   const toast = useToast();
 
-  const [isEditing, setIsEditing] = useState(false);
+  const returnTo = (location.state as { from?: string } | null)?.from || '/journal';
+  const [isEditing, setIsEditing] = useState(mode === 'compose');
   const [editingEntry, setEditingEntry] = useState<DiaryEntry | undefined>();
+  const [loadingEntry, setLoadingEntry] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [safetyLevel, setSafetyLevel] = useState<'none' | 'concern' | 'high'>('none');
 
   useEffect(() => {
-    if (location.state?.entry) {
-      setEditingEntry(location.state.entry);
+    const state = location.state as { entry?: DiaryEntry; entryId?: string; selectedDate?: string | Date } | null;
+    const targetId = params.id || state?.entryId;
+    const queryDate = searchParams.get('date');
+
+    if (state?.entry) {
+      setEditingEntry(state.entry);
       setIsEditing(true);
-    } else if (location.state?.selectedDate) {
-      const parsedDate = new Date(location.state.selectedDate);
-      setEditingEntry({
-        id: '',
-        userId: user?.id || '',
-        title: '',
-        content: '',
-        tags: [],
-        mood: 'neutral',
-        entryDate: parsedDate,
-        date: parsedDate,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      });
-      setIsEditing(true);
+      return;
     }
-  }, [location.state, user?.id]);
+
+    if (targetId) {
+      const existing = entries.find((e) => e.id === targetId);
+      if (existing) {
+        setEditingEntry(existing);
+        setIsEditing(true);
+        return;
+      }
+      let cancelled = false;
+      setLoadingEntry(true);
+      setIsEditing(true);
+      DiaryService.fetchEntryById(targetId)
+        .then((fetched) => {
+          if (!cancelled) setEditingEntry(fetched);
+        })
+        .catch(() => {
+          if (!cancelled) {
+            toast.error(t('write.loadError', 'Could not load entry.'));
+            navigate(returnTo, { replace: true });
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setLoadingEntry(false);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (state?.selectedDate || queryDate) {
+      const rawDate = state?.selectedDate || `${queryDate}T12:00:00`;
+      const parsedDate = new Date(rawDate);
+      setEditingEntry(buildDateEntry(user?.id || '', Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate));
+      setIsEditing(true);
+      return;
+    }
+
+    if (mode === 'compose') {
+      setEditingEntry(undefined);
+      setIsEditing(true);
+    } else {
+      setIsEditing(false);
+      setEditingEntry(undefined);
+    }
+  }, [mode, params.id, searchParams, location.state, user?.id, entries, navigate, returnTo, t, toast]);
 
   const handleSave = async (entryData: Omit<DiaryEntry, 'id' | 'createdAt' | 'updatedAt'>) => {
     try {
@@ -65,8 +121,12 @@ export const DiaryPage: React.FC = () => {
         setSafetyLevel(safetyLevelReturned);
       }
 
-      setIsEditing(false);
-      setEditingEntry(undefined);
+      if (mode === 'compose') {
+        navigate(returnTo, { replace: true });
+      } else {
+        setIsEditing(false);
+        setEditingEntry(undefined);
+      }
     } catch (error) {
       console.error('Error saving entry:', error);
       toast.error('Could not save your entry. Please try again.');
@@ -74,8 +134,11 @@ export const DiaryPage: React.FC = () => {
   };
 
   const handleEdit = (entry: DiaryEntry) => {
-    setEditingEntry(entry);
-    setIsEditing(true);
+    navigate(`/write/${entry.id}`, { state: { entry, from: `${location.pathname}${location.search}` } });
+  };
+
+  const handleWriteNew = () => {
+    navigate('/write', { state: { from: `${location.pathname}${location.search}` } });
   };
 
   const handleDeleteRequest = (id: string) => {
@@ -96,10 +159,12 @@ export const DiaryPage: React.FC = () => {
   };
 
   const handleCancel = () => {
-    setIsEditing(false);
-    setEditingEntry(undefined);
-    // clear navigation state so going back doesn't re-open editor
-    navigate('/write', { replace: true, state: null });
+    if (mode === 'compose') {
+      navigate(returnTo, { replace: true });
+    } else {
+      setIsEditing(false);
+      setEditingEntry(undefined);
+    }
   };
 
   if (isEditing) {
@@ -112,25 +177,18 @@ export const DiaryPage: React.FC = () => {
           trustedContact={user?.settings?.trustedContact}
         />
 
-        <div className="flex items-center gap-4">
-          <Button
-            onClick={handleCancel}
-            variant="ghost"
-            size="sm"
-            icon={<ArrowLeft className="h-4 w-4" />}
-          >
-            {t('common.back', 'Back to Journal')}
-          </Button>
-          <h1 className="text-xl font-serif font-bold text-ink-900 dark:text-sky-50">
-            {editingEntry?.id ? t('write.editTitle', 'Edit Entry') : t('write.title', 'New Entry')}
-          </h1>
-        </div>
-
-        <DiaryEditor
-          entry={editingEntry}
-          onSave={handleSave}
-          onCancel={handleCancel}
-        />
+        {loadingEntry ? (
+          <div className="flex justify-center py-12">
+            <Spinner size="md" />
+          </div>
+        ) : (
+          <DiaryEditor
+            key={editingEntry?.id || (editingEntry ? searchParams.get('date') || 'date' : 'init')}
+            entry={editingEntry}
+            onSave={handleSave}
+            onCancel={handleCancel}
+          />
+        )}
       </div>
     );
   }
@@ -144,18 +202,15 @@ export const DiaryPage: React.FC = () => {
         trustedContact={user?.settings?.trustedContact}
       />
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-serif font-bold text-ink-900 dark:text-sky-50">{t('write.title', 'My Journal')}</h1>
-          <p className="text-sm text-muted dark:text-muted mt-0.5">
-            {entries.length} {t('dashboard.recentEntries', 'reflections')}
+          <h1 className="text-2xl font-serif font-bold text-text">{t('nav.journal', 'Journal')}</h1>
+          <p className="text-sm text-muted mt-0.5">
+            {t('journal.reflectionCount', { count: entries.length, defaultValue: entries.length === 1 ? '1 reflection' : `${entries.length} reflections` })}
           </p>
         </div>
         <Button
-          onClick={() => {
-            setEditingEntry(undefined);
-            setIsEditing(true);
-          }}
+          onClick={handleWriteNew}
           variant="primary"
           icon={<PenTool className="h-4 w-4" />}
         >
@@ -167,6 +222,7 @@ export const DiaryPage: React.FC = () => {
         entries={entries}
         onEdit={handleEdit}
         onDelete={handleDeleteRequest}
+        onWriteNew={handleWriteNew}
         hasMore={hasMore}
         onLoadMore={loadMore}
         isLoading={loading}

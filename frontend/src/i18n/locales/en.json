@@ -23,6 +23,7 @@
     "entries": "Entries",
     "favorites": "Favorites",
     "today": "Today",
+    "search": "Search",
     "trends": "Trends",
     "year": "Year",
     "export": "Export",
@@ -65,7 +66,14 @@
     "addMore": "Add more",
     "thisWeek": "This week",
     "writeFirst": "Write your first entry",
-    "quoteLine": "“{{text}}” — {{author}}"
+    "quoteLine": "“{{text}}” — {{author}}",
+    "writeToday": "Write today's entry",
+    "storiesCardTitle": "Turn this month into a story",
+    "storiesCardCta": "Create story",
+    "actionWriteDesc": "Reflect in peace",
+    "actionCalmDesc": "Breathe & ground",
+    "actionTalkDesc": "Gentle companion",
+    "actionMoodDesc": "Track & patterns"
   },
   "checkin": {
     "title": "Daily Wellness Check-In",
@@ -107,6 +115,7 @@
     "title": "Calm & Grounding Space",
     "subtitle": "Take a breath. No expectations, no pressure. Select any practice below.",
     "breathingTitle": "Box Breathing (4-4-4-4)",
+    "breathingTabTitle": "Guided Breathing",
     "breathingDesc": "Steady four-part rhythm to regulate your nervous system.",
     "startBreathing": "Start Breathing",
     "pauseBreathing": "Pause",
@@ -256,6 +265,15 @@
     "tagline": "A calm, safe haven for your reflections and thoughts",
     "footerSafe": "Your private reflections are always safe",
     "madeWith": "Made with",
+    "heroTitle": "A quiet, private room for your mind.",
+    "heroBenefit1": "AES-256-GCM encrypted private reflections",
+    "heroBenefit2": "Gentle mood check-ins & calm breathing tools",
+    "heroBenefit3": "Optional AI companion, always under your control",
+    "strengthWeak": "Weak",
+    "strengthFair": "Fair",
+    "strengthGood": "Good",
+    "strengthStrong": "Strong",
+    "passwordsMismatch": "Passwords do not match yet",
     "noAccountPrompt": "Don't have an account?",
     "createOneHere": "Create one here",
     "serverWakeNotice": "Waking up server... (Render free tier spin-up can take ~30-50s)",
@@ -399,7 +417,9 @@
     "rowPrivacy": "AI & privacy",
     "rowPrivacyDesc": "AI permissions and data controls",
     "rowAccount": "Account",
-    "rowAccountDesc": "App lock, export, and account"
+    "rowAccountDesc": "App lock, export, and account",
+    "language": "Switch language",
+    "toggleTheme": "Toggle theme"
   },
   "privacy": {
     "title": "Privacy & Data",
@@ -498,6 +518,8 @@
     "countdownDays": "days remaining",
     "daysRemaining_one": "{{count}} day remaining",
     "daysRemaining_other": "{{count}} days remaining",
+    "minutes": "{{count}} min",
+    "hours": "{{count}}h",
     "studyTimer": "25/5 Pomodoro Study Timer",
     "burnoutNotice": "Gentle Wellness Check",
     "burnoutDesc": "We noticed higher stress levels recently. Remember to take rest intervals and breathe.",
@@ -587,7 +609,23 @@
     "tags": "Tags",
     "hiddenFromAI": "Hidden from AI",
     "exitFocus": "Exit focus",
-    "focusMode": "Focus mode"
+    "focusMode": "Focus mode",
+    "loadError": "Could not load entry.",
+    "discardTitle": "Discard changes?",
+    "discardMessage": "You have unsaved changes. Discard them and go back?",
+    "discardConfirm": "Discard",
+    "howFeeling": "How are you feeling?",
+    "dateLabel": "Date",
+    "quote": "Quote",
+    "bodyPlaceholder": "How is your heart feeling today? Pour your thoughts here without judgment...",
+    "aiDisabledHint": "AI features are off. Turn on AI in Settings to use this helper.",
+    "startersError": "Could not fetch starters right now.",
+    "needMoreWords": "Write a little more before checking tone.",
+    "toneError": "Could not analyze mood tone right now.",
+    "savedToast": "Diary entry saved.",
+    "bold": "Bold",
+    "italic": "Italic",
+    "bulletList": "Bullet list"
   },
   "diary": {
     "hideFromAI": "Hide this entry from AI",
@@ -654,7 +692,7 @@
     "visualMemories": "Visual Memories"
   },
   "calendar": {
-    "title": "Reflection Calendar",
+    "title": "Date",
     "subtitle": "Explore your journaling journey and mood patterns across the months.",
     "viewEntry": "View Entry",
     "noEntryOnDate": "No reflections recorded on this date.",
@@ -762,7 +800,9 @@
     "themeMysteryDesc": "Curious perspectives uncovering the subtle moments",
     "themeComedy": "Lighthearted",
     "themeComedyDesc": "Focus on warm, playful, and cheerful memories",
-    "storybookWoven": "Your storybook chapter has been woven beautifully!"
+    "storybookWoven": "Your storybook chapter has been woven beautifully!",
+    "aiConsentShort": "AI sends selected diary text to Google Gemini to weave your story.",
+    "turnOnAi": "Turn on AI"
   },
   "storybook": {
     "readAloud": "Read Aloud",
@@ -844,7 +884,9 @@
     "untitled": "Untitled Entry",
     "more": "More",
     "open": "Open",
-    "export": "Export"
+    "export": "Export",
+    "shortcuts": "Keyboard shortcuts",
+    "closeOverlay": "Close dialog / Exit focus"
   },
   "applock": {
     "title": "MindDiary Locked",
@@ -1104,7 +1146,9 @@
     "toastPdfSuccess": "PDF download started!",
     "toastPdfError": "Could not generate PDF",
     "toastTextSuccess": "Text file saved!",
-    "toastTextError": "Could not export text"
+    "toastTextError": "Could not export text",
+    "featuring": "Featuring",
+    "mindDiaryEdition": "MindDiary Edition"
   },
   "selfCheck": {
     "phq9Tab": "PHQ-9",
@@ -1230,6 +1274,28 @@
     "noEntries": "No entries yet",
     "writeFirst": "Write entry",
     "untitled": "Untitled",
-    "hasMedia": "Media attached"
+    "hasMedia": "Media attached",
+    "reflectionCount_one": "{{count}} reflection",
+    "reflectionCount_other": "{{count}} reflections"
+  },
+  "moods": {
+    "sad": "Sad",
+    "anxious": "Anxious",
+    "neutral": "Neutral",
+    "happy": "Happy",
+    "excited": "Excited"
+  },
+  "onboarding": {
+    "step1Title": "Private by design",
+    "step1Body": "Your entries are encrypted and belong only to you. We never sell or share your thoughts.",
+    "step2Title": "Optional AI support",
+    "step2Body": "AI features like reflections and storybooks are completely optional. You can turn them on or off anytime.",
+    "step2Toggle": "Enable optional AI helpers",
+    "step3Title": "Ready to begin",
+    "step3Body": "Start with a single sentence today. No pressure, no streaks required.",
+    "step3Cta": "Write first entry",
+    "next": "Next",
+    "skip": "Skip",
+    "stepOf": "Step {{current}} of 3"
   }
 }

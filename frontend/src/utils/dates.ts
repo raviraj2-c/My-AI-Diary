@@ -3,11 +3,11 @@
  */
 
 export function getUserTimezone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  } catch {
-    return 'UTC';
-  }
+ try {
+ return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+ } catch {
+ return 'UTC';
+ }
 }
 
 /**
@@ -15,16 +15,16 @@ export function getUserTimezone(): string {
  * Never shifts late evening or early morning entries due to UTC conversion.
  */
 export function getLocalDateKey(dateInput?: Date | string | number): string {
-  const d = dateInput ? new Date(dateInput) : new Date();
-  if (isNaN(d.getTime())) {
-    return getLocalDateKey(new Date());
-  }
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+ const d = dateInput ? new Date(dateInput) : new Date();
+ if (isNaN(d.getTime())) {
+ return getLocalDateKey(new Date());
+ }
+ const year = d.getFullYear();
+ const month = String(d.getMonth() + 1).padStart(2, '0');
+ const day = String(d.getDate()).padStart(2, '0');
+ return `${year}-${month}-${day}`;
 }
 
 export function getTodayDateKey(): string {
-  return getLocalDateKey(new Date());
+ return getLocalDateKey(new Date());
 }

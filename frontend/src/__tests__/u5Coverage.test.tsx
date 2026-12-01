@@ -85,7 +85,7 @@ describe('Part U5 Coverage: Home summary, quick check-in, calendar, and redirect
     expect(screen.getByText(/5\s*day/i)).toBeInTheDocument();
     expect(screen.getByText('Quiet morning walk')).toBeInTheDocument();
 
-    const happyFace = screen.getByRole('button', { name: /moods\.happy/i });
+    const happyFace = screen.getByRole('button', { name: /^happy$/i });
     fireEvent.click(happyFace);
 
     await waitFor(() => {

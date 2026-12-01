@@ -2,10 +2,12 @@ import React from 'react';
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   padding?: 'none' | 'sm' | 'md' | 'lg';
+  hover?: boolean;
 }
 
 export const Card: React.FC<CardProps> = ({
   padding = 'md',
+  hover = false,
   className = '',
   children,
   ...props
@@ -13,13 +15,15 @@ export const Card: React.FC<CardProps> = ({
   const paddings = {
     none: '',
     sm: 'p-4',
-    md: 'p-6',
-    lg: 'p-8',
+    md: 'p-5 sm:p-6',
+    lg: 'p-6 sm:p-8',
   };
 
   return (
     <div
-      className={`bg-surface text-text border border-border rounded-card ${paddings[padding]} ${className}`}
+      className={`bg-surface text-text border border-border rounded-card shadow-soft transition-all duration-200 ${
+        hover ? 'hover:-translate-y-0.5 hover:shadow-card' : ''
+      } ${paddings[padding]} ${className}`}
       {...props}
     >
       {children}
@@ -28,7 +32,7 @@ export const Card: React.FC<CardProps> = ({
 };
 
 export interface ChipProps extends React.HTMLAttributes<HTMLSpanElement> {
-  tone?: 'default' | 'sky' | 'danger';
+  tone?: 'default' | 'sky' | 'lavender' | 'sage' | 'peach' | 'danger';
   selected?: boolean;
 }
 
@@ -40,16 +44,22 @@ export const Chip: React.FC<ChipProps> = ({
   ...props
 }) => {
   const styles = selected
-    ? 'bg-sky-700 text-white border-sky-700'
+    ? 'bg-primary-400 text-on-accent border-primary-500 shadow-soft'
     : tone === 'danger'
-      ? 'bg-danger text-white border-danger'
-      : tone === 'sky'
-        ? 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-ink-900 dark:text-sky-400 dark:border-ink-800'
-        : 'bg-surface text-text border-border';
+    ? 'bg-danger text-white border-danger'
+    : tone === 'sky'
+    ? 'bg-accent-tint text-text border-primary-400/30'
+    : tone === 'lavender'
+    ? 'bg-lavender-tint text-text border-lavender/30'
+    : tone === 'sage'
+    ? 'bg-sage-tint text-text border-sage/30'
+    : tone === 'peach'
+    ? 'bg-peach-tint text-text border-peach/30'
+    : 'bg-surface-subtle text-text border-border';
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-chip border text-xs font-semibold ${styles} ${className}`}
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-chip border text-xs font-semibold transition-colors ${styles} ${className}`}
       {...props}
     >
       {children}
@@ -64,7 +74,7 @@ export interface StatProps {
 }
 
 export const Stat: React.FC<StatProps> = ({ value, label, className = '' }) => (
-  <div className={`p-4 bg-surface border border-border rounded-card ${className}`}>
+  <div className={`p-4 bg-surface border border-border rounded-card shadow-soft ${className}`}>
     <div className="text-xl font-semibold text-text">{value}</div>
     <div className="text-xs text-muted mt-1">{label}</div>
   </div>
@@ -73,8 +83,17 @@ export const Stat: React.FC<StatProps> = ({ value, label, className = '' }) => (
 export const Skeleton: React.FC<{ className?: string }> = ({ className = 'h-6 w-full' }) => (
   <div
     aria-hidden="true"
-    className={`animate-pulse rounded-card bg-sky-100 dark:bg-ink-800 ${className}`}
+    className={`rounded-lg bg-surface-subtle animate-pulse ${className}`}
   />
+);
+
+export const SkeletonCard: React.FC<{ lines?: number; className?: string }> = ({ lines = 3, className = '' }) => (
+  <div aria-hidden="true" className={`p-5 bg-surface border border-border rounded-card shadow-soft space-y-3 ${className}`}>
+    <Skeleton className="h-5 w-1/3" />
+    {Array.from({ length: lines }).map((_, idx) => (
+      <Skeleton key={idx} className={`h-4 ${idx === lines - 1 ? 'w-2/3' : 'w-full'}`} />
+    ))}
+  </div>
 );
 
 export interface ProgressRingProps {
@@ -98,7 +117,14 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   const offset = circumference * (1 - pct);
 
   return (
-    <div className="inline-flex items-center gap-2" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} aria-label={label}>
+    <div
+      className="inline-flex items-center gap-2"
+      role="progressbar"
+      aria-valuenow={value}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-label={label}
+    >
       <svg width={size} height={size} className="-rotate-90">
         <circle
           cx={size / 2}
@@ -107,7 +133,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
           fill="none"
           stroke="currentColor"
           strokeWidth={strokeWidth}
-          className="text-sky-100 dark:text-ink-800"
+          className="text-border"
         />
         <circle
           cx={size / 2}
@@ -119,7 +145,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
           strokeDasharray={circumference}
           strokeDashoffset={offset}
           strokeLinecap="round"
-          className="text-sky-500 transition-all duration-300"
+          className="text-primary-500 transition-all duration-300"
         />
       </svg>
       {label && <span className="text-xs text-muted">{label}</span>}

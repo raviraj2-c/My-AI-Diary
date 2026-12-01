@@ -9,18 +9,11 @@ const PORT = process.env.PORT || 5000;
 // Connect to MongoDB and start HTTP listener if not running in test suite
 let server = null;
 if (require.main === module && process.env.NODE_ENV !== 'test') {
-  connectDB().then(async () => {
-    // Verify AI Model health if key is configured
-    if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'your_gemini_api_key') {
-      try {
-        const { verifyModelHealth } = require('./services/llmClient');
-        await verifyModelHealth();
-      } catch (aiErr) {
-        console.warn('⚠️ AI Model check warning:', aiErr?.message || aiErr);
-      }
-    }
+  connectDB().then(() => {
     server = app.listen(PORT, () => {
       console.log(`🚀 Server running on port ${PORT}`);
+      const { verifyModelHealth } = require('./services/llmClient');
+      void verifyModelHealth();
     });
   }).catch((err) => {
     console.error('❌ Failed to start server:', err?.message || err);
@@ -45,7 +38,6 @@ process.on('uncaughtException', (err) => {
 });
 process.on('unhandledRejection', (err) => {
   console.error('💥 Unhandled Rejection:', err?.message || String(err));
-  process.exit(1);
 });
 
 module.exports = app;

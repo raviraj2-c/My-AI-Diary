@@ -4,6 +4,15 @@ function hexToRgb(hex) {
   return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
 }
 
+function blendRgbaOnBg(fgRgba, bgHex) {
+  const [br, bg, bb] = hexToRgb(bgHex);
+  const [fr, fg, fb, a] = fgRgba;
+  const r = Math.round(fr * a + br * (1 - a));
+  const g = Math.round(fg * a + bg * (1 - a));
+  const b = Math.round(fb * a + bb * (1 - a));
+  return `#${[r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+}
+
 function relativeLuminance(hex) {
   const [r, g, b] = hexToRgb(hex).map((c) => {
     const s = c / 255;
@@ -15,28 +24,41 @@ function relativeLuminance(hex) {
 function contrastRatio(fg, bg) {
   const l1 = relativeLuminance(fg);
   const l2 = relativeLuminance(bg);
-  const lighter = Math.max(l1, l2);
-  const darker = Math.min(l1, l2);
-  return (lighter + 0.05) / (darker + 0.05);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
+// Exact token values matching src/index.css
+const LIGHT_BG = '#FFFFFF';
+const LIGHT_SURFACE = '#FFFFFF';
+const LIGHT_TEXT = '#0A0A0A';
+const LIGHT_MUTED = blendRgbaOnBg([10, 10, 10, 0.65], LIGHT_SURFACE);
+const LIGHT_ACCENT_TINT = blendRgbaOnBg([135, 206, 235, 0.22], LIGHT_SURFACE);
+
+const DARK_BG = '#0A0A0A';
+const DARK_SURFACE = '#141414';
+const DARK_TEXT = '#FFFFFF';
+const DARK_MUTED = blendRgbaOnBg([255, 255, 255, 0.72], DARK_SURFACE);
+const DARK_ACCENT_TINT = blendRgbaOnBg([135, 206, 235, 0.18], DARK_SURFACE);
+
+const ACCENT = '#87CEEB';
+const ON_ACCENT = '#0A0A0A';
+const DANGER = '#DC2626';
+
 const PAIRS = [
-  { name: 'Light body text on page (#0A0A0A on #F8FAFC)', fg: '#0A0A0A', bg: '#F8FAFC', min: 4.5 },
-  { name: 'Light body text on surface (#0A0A0A on #FFFFFF)', fg: '#0A0A0A', bg: '#FFFFFF', min: 4.5 },
-  { name: 'Light muted text on page (#6B7280 on #F8FAFC)', fg: '#6B7280', bg: '#F8FAFC', min: 4.5 },
-  { name: 'Light muted text on surface (#6B7280 on #FFFFFF)', fg: '#6B7280', bg: '#FFFFFF', min: 4.5 },
-  { name: 'Primary button (#FFFFFF on #0369A1)', fg: '#FFFFFF', bg: '#0369A1', min: 4.5 },
-  { name: 'Danger button (#FFFFFF on #DC2626)', fg: '#FFFFFF', bg: '#DC2626', min: 4.5 },
-  { name: 'Sky-700 link on surface (#0369A1 on #FFFFFF)', fg: '#0369A1', bg: '#FFFFFF', min: 4.5 },
-  { name: 'Sky-700 text on sky-50 (#0369A1 on #F0F9FF)', fg: '#0369A1', bg: '#F0F9FF', min: 4.5 },
-  { name: 'Sky-700 text on sky-100 (#0369A1 on #E0F2FE)', fg: '#0369A1', bg: '#E0F2FE', min: 4.5 },
-  { name: 'Ink text on sky-200 (#0A0A0A on #BAE6FD)', fg: '#0A0A0A', bg: '#BAE6FD', min: 4.5 },
-  { name: 'Ink text on sky-400 (#0A0A0A on #38BDF8)', fg: '#0A0A0A', bg: '#38BDF8', min: 4.5 },
-  { name: 'Dark body text on dark bg (#FFFFFF on #0A0A0A)', fg: '#FFFFFF', bg: '#0A0A0A', min: 4.5 },
-  { name: 'Dark body text on dark surface (#FFFFFF on #171717)', fg: '#FFFFFF', bg: '#171717', min: 4.5 },
-  { name: 'Dark muted text on dark surface (#9CA3AF on #171717)', fg: '#9CA3AF', bg: '#171717', min: 4.5 },
-  { name: 'Dark accent sky-400 on dark surface (#38BDF8 on #171717)', fg: '#38BDF8', bg: '#171717', min: 4.5 },
-  { name: 'Sky-500 icon/highlight on white (large/UI #0EA5E9 on #FFFFFF)', fg: '#0EA5E9', bg: '#FFFFFF', min: 2.7 },
+  { name: 'Light: text on bg (--text on --bg)', fg: LIGHT_TEXT, bg: LIGHT_BG, min: 4.5 },
+  { name: 'Light: text on surface (--text on --surface)', fg: LIGHT_TEXT, bg: LIGHT_SURFACE, min: 4.5 },
+  { name: 'Light: muted on surface (--muted on --surface)', fg: LIGHT_MUTED, bg: LIGHT_SURFACE, min: 4.5 },
+  { name: 'Light: text on accent-tint (--text on --accent-tint)', fg: LIGHT_TEXT, bg: LIGHT_ACCENT_TINT, min: 4.5 },
+  { name: 'Both: on-accent on accent (#0A0A0A on #87CEEB)', fg: ON_ACCENT, bg: ACCENT, min: 4.5 },
+  { name: 'Both: hover primary (#FFFFFF on #0A0A0A)', fg: '#FFFFFF', bg: '#0A0A0A', min: 4.5 },
+  { name: 'Both: danger button (#FFFFFF on #DC2626)', fg: '#FFFFFF', bg: DANGER, min: 4.5 },
+  { name: 'Light: danger text on surface (#DC2626 on #FFFFFF)', fg: DANGER, bg: LIGHT_SURFACE, min: 4.5 },
+  { name: 'Dark: text on bg (#FFFFFF on #0A0A0A)', fg: DARK_TEXT, bg: DARK_BG, min: 4.5 },
+  { name: 'Dark: text on surface (#FFFFFF on #141414)', fg: DARK_TEXT, bg: DARK_SURFACE, min: 4.5 },
+  { name: 'Dark: muted on surface (--muted on #141414)', fg: DARK_MUTED, bg: DARK_SURFACE, min: 4.5 },
+  { name: 'Dark: text on accent-tint (--text on --accent-tint)', fg: DARK_TEXT, bg: DARK_ACCENT_TINT, min: 4.5 },
+  { name: 'Dark: accent on surface (#87CEEB on #141414)', fg: ACCENT, bg: DARK_SURFACE, min: 4.5 },
+  { name: 'Dark: accent on bg (#87CEEB on #0A0A0A)', fg: ACCENT, bg: DARK_BG, min: 4.5 },
 ];
 
 let failed = false;

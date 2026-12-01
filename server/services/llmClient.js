@@ -46,6 +46,17 @@ async function fetchGeminiWithRetry({ url, apiKey, body, timeoutMs }) {
   }
 }
 
+function getThinkingConfig(model) {
+  const m = String(model || '').toLowerCase();
+  if (m.includes('2.5-flash') || m.includes('flash-lite')) {
+    return { thinkingBudget: 0 };
+  }
+  if (/^gemini-3/i.test(m)) {
+    return { thinkingLevel: 'minimal' };
+  }
+  return undefined;
+}
+
 async function requestGemini({
   apiKey,
   model,
@@ -54,12 +65,12 @@ async function requestGemini({
   maxTokens,
   temperature,
   responseMimeType,
+  responseSchema,
   timeoutMs = DEFAULT_TIMEOUT_MS,
-  _retriedMaxTokens = false
+  _retriedMaxTokens = false,
+  _retriedThinking = false
 }) {
   const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
-  // Short tasks get +512 token headroom and thinkingBudget: 0 (per Google Gemini 2.5/Flash-Lite docs)
-  // so internal reasoning tokens do not consume the output budget or add latency.
   const isShortTask = maxTokens < 2000;
   const effectiveMaxTokens = !_retriedMaxTokens && isShortTask
     ? maxTokens + SHORT_TASK_HEADROOM_TOKENS
@@ -69,8 +80,17 @@ async function requestGemini({
     maxOutputTokens: effectiveMaxTokens,
     temperature
   };
+  if (!_retriedThinking) {
+    const thinkingConfig = getThinkingConfig(model);
+    if (thinkingConfig) {
+      generationConfig.thinkingConfig = thinkingConfig;
+    }
+  }
   if (responseMimeType) {
     generationConfig.responseMimeType = responseMimeType;
+  }
+  if (responseSchema) {
+    generationConfig.responseSchema = responseSchema;
   }
 
   const body = {
@@ -95,6 +115,21 @@ async function requestGemini({
     } catch {
       // keep default HTTP status message
     }
+    if (res.status === 400 && !_retriedThinking && /thinking/i.test(errMessage)) {
+      return requestGemini({
+        apiKey,
+        model,
+        systemPrompt,
+        messages,
+        maxTokens,
+        temperature,
+        responseMimeType,
+        responseSchema,
+        timeoutMs,
+        _retriedMaxTokens,
+        _retriedThinking: true
+      });
+    }
     const err = new Error(errMessage);
     err.status = res.status;
     throw err;
@@ -111,33 +146,37 @@ async function requestGemini({
   const candidate = data?.candidates?.[0];
   const parts = candidate?.content?.parts || [];
   const text = parts.map((p) => p.text || '').join('');
+  const finishReason = candidate?.finishReason;
+
+  if (BLOCKED_FINISH_REASONS.has(finishReason)) {
+    const err = new Error(`Response blocked (${finishReason})`);
+    err.code = 'AI_BLOCKED';
+    throw err;
+  }
+
+  if (finishReason === 'MAX_TOKENS') {
+    if (!_retriedMaxTokens) {
+      const largerMaxTokens = Math.min(Math.max(effectiveMaxTokens * 2, 1024), 8192);
+      return requestGemini({
+        apiKey,
+        model,
+        systemPrompt,
+        messages,
+        maxTokens: largerMaxTokens,
+        temperature,
+        responseMimeType,
+        responseSchema,
+        timeoutMs,
+        _retriedMaxTokens: true,
+        _retriedThinking
+      });
+    }
+    const err = new Error('Response truncated at MAX_TOKENS');
+    err.code = 'AI_TRUNCATED';
+    throw err;
+  }
 
   if (!text.trim()) {
-    const finishReason = candidate?.finishReason;
-    if (BLOCKED_FINISH_REASONS.has(finishReason)) {
-      const err = new Error(`Response blocked (${finishReason})`);
-      err.code = 'AI_BLOCKED';
-      throw err;
-    }
-    if (finishReason === 'MAX_TOKENS') {
-      if (!_retriedMaxTokens) {
-        const largerMaxTokens = Math.min(Math.max(effectiveMaxTokens * 2, 1024), 8192);
-        return requestGemini({
-          apiKey,
-          model,
-          systemPrompt,
-          messages,
-          maxTokens: largerMaxTokens,
-          temperature,
-          responseMimeType,
-          timeoutMs,
-          _retriedMaxTokens: true
-        });
-      }
-      const err = new Error('Response truncated at MAX_TOKENS');
-      err.code = 'AI_TRUNCATED';
-      throw err;
-    }
     const err = new Error(`Empty response (${finishReason || 'NO_CANDIDATES'})`);
     err.code = 'AI_EMPTY';
     throw err;
@@ -272,6 +311,7 @@ async function callLLM({
   temperature = 0.7,
   countUsage = true,
   responseMimeType,
+  responseSchema,
   timeoutMs = DEFAULT_TIMEOUT_MS
 }) {
   let quota = { allowed: true, remaining: DAILY_LIMIT, count: 0 };
@@ -303,6 +343,9 @@ async function callLLM({
 
   // If Gemini API key is not yet set in environment, provide a safe dev fallback
   if (!apiKey) {
+    if (process.env.NODE_ENV === 'development') {
+      console.info('ℹ️ [AI MOCK] GEMINI_API_KEY not configured; returning development mock response (mock: true).');
+    }
     const lastUserMsg = messages[messages.length - 1]?.content || '';
     return {
       text: generateDevMockResponse(systemPrompt, lastUserMsg),
@@ -330,6 +373,7 @@ async function callLLM({
       maxTokens,
       temperature,
       responseMimeType,
+      responseSchema,
       timeoutMs
     });
 
@@ -453,37 +497,68 @@ function generateDevMockResponse(systemPrompt, userText) {
   return "I hear you, and it is completely normal to feel what you're experiencing. Taking time to notice these feelings is already a meaningful step. What is one small, kind thing you could do for yourself right now?";
 }
 
+let aiStatus = { ok: false, status: 'unchecked', model: null, checkedAt: null, message: 'Not checked yet' };
+
+function getAIStatus() {
+  return aiStatus;
+}
+
 /**
- * Health check verification for the configured Gemini AI model at startup or diagnostic.
+ * Free metadata health check for the configured Gemini AI model.
+ * Never throws or exits; stores result in memory for /api/health.
  *
- * @returns {Promise<{ ok: boolean, model?: string, status?: number|string, error?: string }>}
+ * @returns {Promise<{ ok: boolean, model?: string|null, status?: number|string, checkedAt?: string, message?: string }>}
  */
 async function verifyModelHealth() {
+  if (process.env.AI_STARTUP_CHECK === 'false') {
+    aiStatus = { ok: false, status: 'skipped', model: getModel(), checkedAt: new Date().toISOString(), message: 'AI_STARTUP_CHECK=false' };
+    return aiStatus;
+  }
+
   const apiKey = getApiKey();
   const model = getModel();
+  const checkedAt = new Date().toISOString();
+
   if (!apiKey || !model) {
+    const msg = 'GEMINI_API_KEY or GEMINI_MODEL is missing.';
     if (process.env.NODE_ENV === 'production') {
-      console.warn('⚠️ WARNING: GEMINI_API_KEY or GEMINI_MODEL is missing or unconfigured in production.');
+      console.warn(`⚠️ AI startup check: ${msg} AI features disabled.`);
     }
-    return { ok: false, status: 'missing_key' };
+    aiStatus = { ok: false, status: 'missing_key', model: model || null, checkedAt, message: msg };
+    return aiStatus;
   }
 
   try {
-    await requestGemini({
-      apiKey,
-      model,
-      messages: [{ role: 'user', content: 'ping' }],
-      maxTokens: 1,
-      temperature: 0
+    const res = await fetch(`${GEMINI_API_BASE}/${encodeURIComponent(model)}`, {
+      method: 'GET',
+      headers: { 'x-goog-api-key': apiKey },
+      signal: AbortSignal.timeout(10000)
     });
-    console.log(`✅ Gemini AI model '${model}' verified successfully.`);
-    return { ok: true, model };
-  } catch (err) {
-    console.error(`❌ Gemini AI startup verification failed for model '${model}' (status: ${err.status ?? 'unknown'}):`, err.message);
-    if (err.status === 404) {
-      console.error(`❌ FATAL: Configured GEMINI_MODEL '${model}' does not exist on Gemini. Update GEMINI_MODEL in .env.`);
+
+    if (res.ok) {
+      console.log(`✅ Gemini AI model '${model}' verified.`);
+      aiStatus = { ok: true, status: res.status, model, checkedAt, message: 'OK' };
+      return aiStatus;
     }
-    return { ok: false, status: err.status, error: err.message };
+
+    let message = `HTTP ${res.status}`;
+    if (res.status === 400 || res.status === 401 || res.status === 403) {
+      message = 'Gemini key invalid, restricted, or revoked — create a new key at aistudio.google.com/apikey';
+    } else if (res.status === 404) {
+      message = `Wrong Gemini model '${model}' — run npm run ai:check and set GEMINI_MODEL`;
+    } else if (res.status === 429) {
+      message = 'Gemini quota exceeded — wait or enable billing';
+    } else if (res.status >= 500) {
+      message = `Temporary Gemini error (${res.status}) — retry later`;
+    }
+    console.warn(`⚠️ Gemini startup check (${res.status}): ${message}`);
+    aiStatus = { ok: false, status: res.status, model, checkedAt, message };
+    return aiStatus;
+  } catch (err) {
+    const message = `Temporary network error (${err?.message || 'unknown'}) — retry later`;
+    console.warn(`⚠️ Gemini startup check: ${message}`);
+    aiStatus = { ok: false, status: 'network_error', model, checkedAt, message };
+    return aiStatus;
   }
 }
 
@@ -492,6 +567,7 @@ module.exports = {
   checkAndIncrementUsage,
   refundDailyUsage,
   verifyModelHealth,
+  getAIStatus,
   DAILY_LIMIT,
   MODEL
 };

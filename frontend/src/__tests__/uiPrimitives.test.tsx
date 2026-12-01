@@ -36,7 +36,7 @@ describe('Design System UI Primitives', () => {
         </IconButton>
       </div>
     );
-    expect(screen.getByText('Save').className).toContain('bg-sky-700');
+    expect(screen.getByText('Save').className).toContain('from-primary-400');
     expect(screen.getByText('Delete').className).toContain('bg-danger');
     fireEvent.click(screen.getByLabelText('Add item'));
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -55,7 +55,7 @@ describe('Design System UI Primitives', () => {
       </div>
     );
     expect(screen.getByText('Card body')).toBeInTheDocument();
-    expect(screen.getByText('Happy').className).toContain('bg-sky-700');
+    expect(screen.getByText('Happy').className).toContain('bg-primary-400');
     expect(screen.getByText('12')).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
     fireEvent.click(screen.getByLabelText('Dismiss'));

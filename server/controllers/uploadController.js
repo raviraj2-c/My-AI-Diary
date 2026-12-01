@@ -1,11 +1,16 @@
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const cloudinaryConfig = require('../config/cloudinary');
 const {
   cloudinary,
-  isCloudinaryConfigured,
   deleteCloudinaryMedia,
   generateThumbnailUrl
-} = require('../config/cloudinary');
+} = cloudinaryConfig;
 const { validateMediaFile } = require('../utils/fileType');
 const { DiaryEntry } = require('../config/models');
+
+const UPLOADS_ROOT = path.join(__dirname, '..', 'uploads');
 
 /**
  * Uploads a file buffer directly to Cloudinary using upload_stream.
@@ -33,13 +38,6 @@ const uploadMedia = async (req, res, next) => {
       });
     }
 
-    if (!isCloudinaryConfigured()) {
-      return res.status(500).json({
-        success: false,
-        message: 'Cloudinary storage is not configured on the server. Please set CLOUDINARY credentials in server/.env.'
-      });
-    }
-
     // Validate real file type (magic bytes + MIME) and size limit per type
     const validation = validateMediaFile(
       req.file.buffer,
@@ -57,6 +55,29 @@ const uploadMedia = async (req, res, next) => {
     const { type } = validation;
     const resourceType = type === 'video' || type === 'audio' ? 'video' : 'image';
     const folder = `mydiary/user_${req.user.id}`;
+
+    // Local disk fallback when Cloudinary credentials are not configured
+    if (!cloudinaryConfig.isCloudinaryConfigured()) {
+      const ext = String(validation.format || 'bin').replace(/[^a-zA-Z0-9]/g, '') || 'bin';
+      const filename = `${crypto.randomUUID()}.${ext}`;
+      const userDir = path.join(UPLOADS_ROOT, `user_${req.user.id}`);
+      await fs.promises.mkdir(userDir, { recursive: true });
+      await fs.promises.writeFile(path.join(userDir, filename), req.file.buffer);
+
+      const url = `${req.protocol}://${req.get('host')}/uploads/user_${req.user.id}/${filename}`;
+      return res.status(200).json({
+        success: true,
+        message: 'Media uploaded successfully',
+        data: {
+          url,
+          publicId: `${folder}/${filename}`,
+          type,
+          thumbnailUrl: url,
+          bytes: req.file.size,
+          format: validation.format
+        }
+      });
+    }
 
     // Upload to Cloudinary
     const result = await uploadToCloudinary(req.file.buffer, {
@@ -138,7 +159,15 @@ const deleteMedia = async (req, res, next) => {
       resourceType = 'video';
     }
 
-    await deleteCloudinaryMedia(publicId, resourceType);
+    if (cloudinaryConfig.isCloudinaryConfigured()) {
+      await deleteCloudinaryMedia(publicId, resourceType);
+    } else {
+      const filename = path.basename(publicId);
+      const localPath = path.resolve(UPLOADS_ROOT, `user_${req.user.id}`, filename);
+      if (localPath.startsWith(UPLOADS_ROOT)) {
+        await fs.promises.unlink(localPath).catch(() => {});
+      }
+    }
 
     // Also pull the deleted media from any entry that references it
     await DiaryEntry.updateMany(

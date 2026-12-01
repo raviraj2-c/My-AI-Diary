@@ -1,9 +1,6 @@
-export * from './Button';
-export * from './Card';
+export { Button, IconButton, Card, Skeleton, EmptyState } from '../ui';
 export * from './Badge';
 export * from './Spinner';
-export * from './Skeleton';
-export * from './EmptyState';
 export * from './Modal';
 export * from './ConfirmDialog';
 export * from './Toast';

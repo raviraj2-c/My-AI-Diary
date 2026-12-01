@@ -7,37 +7,37 @@ import { PUBLIC_LANG_KEY } from '../utils/storage';
 const savedLang = (typeof window !== 'undefined' ? localStorage.getItem(PUBLIC_LANG_KEY) : null) || 'en';
 
 if (typeof document !== 'undefined') {
-  document.documentElement.lang = savedLang;
+ document.documentElement.lang = savedLang;
 }
 
 i18n
-  .use(initReactI18next)
-  .init({
-    resources: {
-      en: { translation: en },
-      hi: { translation: hi }
-    },
-    lng: savedLang,
-    fallbackLng: 'en',
-    interpolation: {
-      escapeValue: false
-    }
-  });
+ .use(initReactI18next)
+ .init({
+ resources: {
+ en: { translation: en },
+ hi: { translation: hi }
+ },
+ lng: savedLang,
+ fallbackLng: 'en',
+ interpolation: {
+ escapeValue: false
+ }
+ });
 
 i18n.on('languageChanged', (lng) => {
-  if (typeof document !== 'undefined') {
-    document.documentElement.lang = lng;
-  }
+ if (typeof document !== 'undefined') {
+ document.documentElement.lang = lng;
+ }
 });
 
 export const changeLanguage = (lang: 'en' | 'hi') => {
-  if (typeof window !== 'undefined') {
-    localStorage.setItem(PUBLIC_LANG_KEY, lang);
-  }
-  if (typeof document !== 'undefined') {
-    document.documentElement.lang = lang;
-  }
-  return i18n.changeLanguage(lang);
+ if (typeof window !== 'undefined') {
+ localStorage.setItem(PUBLIC_LANG_KEY, lang);
+ }
+ if (typeof document !== 'undefined') {
+ document.documentElement.lang = lang;
+ }
+ return i18n.changeLanguage(lang);
 };
 
 export default i18n;

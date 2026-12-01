@@ -7,174 +7,174 @@ import { useToast } from '../common/Toast';
 import { Save, Plus, Trash2 } from 'lucide-react';
 
 interface StoryEditModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  storybook: StorybookExport;
-  onSave: (updated: StorybookExport) => void;
+ isOpen: boolean;
+ onClose: () => void;
+ storybook: StorybookExport;
+ onSave: (updated: StorybookExport) => void;
 }
 
 export const StoryEditModal: React.FC<StoryEditModalProps> = ({
-  isOpen,
-  onClose,
-  storybook,
-  onSave
+ isOpen,
+ onClose,
+ storybook,
+ onSave
 }) => {
-  const { t } = useTranslation();
-  const [title, setTitle] = useState(storybook.title);
-  const [chapters, setChapters] = useState<StorybookChapter[]>(
-    storybook.chapters && storybook.chapters.length > 0
-      ? storybook.chapters.map(c => ({ ...c }))
-      : [{ chapterNumber: 1, title: 'Chapter 1', content: storybook.generatedContent || '' }]
-  );
-  const [isSaving, setIsSaving] = useState(false);
-  const toast = useToast();
+ const { t } = useTranslation();
+ const [title, setTitle] = useState(storybook.title);
+ const [chapters, setChapters] = useState<StorybookChapter[]>(
+ storybook.chapters && storybook.chapters.length > 0
+ ? storybook.chapters.map(c => ({ ...c }))
+ : [{ chapterNumber: 1, title: 'Chapter 1', content: storybook.generatedContent || '' }]
+ );
+ const [isSaving, setIsSaving] = useState(false);
+ const toast = useToast();
 
-  const handleChapterChange = (index: number, field: 'title' | 'content', value: string) => {
-    setChapters(prev => {
-      const copy = [...prev];
-      copy[index] = { ...copy[index], [field]: value };
-      return copy;
-    });
-  };
+ const handleChapterChange = (index: number, field: 'title' | 'content', value: string) => {
+ setChapters(prev => {
+ const copy = [...prev];
+ copy[index] = { ...copy[index], [field]: value };
+ return copy;
+ });
+ };
 
-  const handleAddChapter = () => {
-    setChapters(prev => [
-      ...prev,
-      {
-        chapterNumber: prev.length + 1,
-        title: `Chapter ${prev.length + 1}`,
-        content: ''
-      }
-    ]);
-  };
+ const handleAddChapter = () => {
+ setChapters(prev => [
+ ...prev,
+ {
+ chapterNumber: prev.length + 1,
+ title: `Chapter ${prev.length + 1}`,
+ content: ''
+ }
+ ]);
+ };
 
-  const handleRemoveChapter = (index: number) => {
-    if (chapters.length <= 1) {
-      toast.warning('A storybook must have at least one chapter.');
-      return;
-    }
-    setChapters(prev => prev.filter((_, idx) => idx !== index));
-  };
+ const handleRemoveChapter = (index: number) => {
+ if (chapters.length <= 1) {
+ toast.warning('A storybook must have at least one chapter.');
+ return;
+ }
+ setChapters(prev => prev.filter((_, idx) => idx !== index));
+ };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) {
-      toast.warning('Story title cannot be empty.');
-      return;
-    }
+ const handleSubmit = async (e: React.FormEvent) => {
+ e.preventDefault();
+ if (!title.trim()) {
+ toast.warning('Story title cannot be empty.');
+ return;
+ }
 
-    for (let i = 0; i < chapters.length; i++) {
-      if (!chapters[i].content.trim()) {
-        toast.warning(`Chapter ${i + 1} content cannot be empty.`);
-        return;
-      }
-    }
+ for (let i = 0; i < chapters.length; i++) {
+ if (!chapters[i].content.trim()) {
+ toast.warning(`Chapter ${i + 1} content cannot be empty.`);
+ return;
+ }
+ }
 
-    setIsSaving(true);
-    try {
-      const updated = await AIService.updateStorybook(storybook.id, {
-        title: title.trim(),
-        chapters: chapters.map((c, idx) => ({
-          chapterNumber: idx + 1,
-          title: c.title.trim() || `Chapter ${idx + 1}`,
-          content: c.content.trim()
-        }))
-      });
-      toast.success('Storybook updated successfully!');
-      onSave(updated);
-      onClose();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to update storybook';
-      toast.error(msg);
-    } finally {
-      setIsSaving(false);
-    }
-  };
+ setIsSaving(true);
+ try {
+ const updated = await AIService.updateStorybook(storybook.id, {
+ title: title.trim(),
+ chapters: chapters.map((c, idx) => ({
+ chapterNumber: idx + 1,
+ title: c.title.trim() || `Chapter ${idx + 1}`,
+ content: c.content.trim()
+ }))
+ });
+ toast.success('Storybook updated successfully!');
+ onSave(updated);
+ onClose();
+ } catch (err) {
+ const msg = err instanceof Error ? err.message : 'Failed to update storybook';
+ toast.error(msg);
+ } finally {
+ setIsSaving(false);
+ }
+ };
 
-  return (
-    <Modal isOpen={isOpen} onClose={onClose} title={t('storyEdit.modalTitle')} maxWidth="xl">
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-text dark:text-sky-200 mb-2">
-            {t('storyEdit.titleLabel')}
-          </label>
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="w-full px-3.5 py-2.5 bg-white dark:bg-[#0f172a] border border-border dark:border-text rounded-xl text-sm font-serif font-bold text-ink-900 dark:text-sky-100 focus:ring-2 focus:ring-primary-400 focus:outline-none"
-            placeholder={t('storyEdit.titlePlaceholder')}
-            maxLength={150}
-          />
-        </div>
+ return (
+ <Modal isOpen={isOpen} onClose={onClose} title={t('storyEdit.modalTitle')} maxWidth="xl">
+ <form onSubmit={handleSubmit} className="space-y-6">
+ <div>
+ <label className="block text-xs font-semibold uppercase tracking-wider text-text mb-2">
+ {t('storyEdit.titleLabel')}
+ </label>
+ <input
+ type="text"
+ value={title}
+ onChange={(e) => setTitle(e.target.value)}
+ className="w-full px-3.5 py-2.5 bg-surface border border-border rounded-xl text-sm font-serif font-bold text-text focus:ring-2 focus:ring-border focus:outline-none"
+ placeholder={t('storyEdit.titlePlaceholder')}
+ maxLength={150}
+ />
+ </div>
 
-        <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
-          <div className="flex items-center justify-between">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-text dark:text-sky-200">
-              {t('storyEdit.chaptersCount', { count: chapters.length })}
-            </label>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              icon={<Plus className="w-3.5 h-3.5" />}
-              onClick={handleAddChapter}
-            >
-              {t('storyEdit.addChapter')}
-            </Button>
-          </div>
+ <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+ <div className="flex items-center justify-between">
+ <label className="block text-xs font-semibold uppercase tracking-wider text-text ">
+ {t('storyEdit.chaptersCount', { count: chapters.length })}
+ </label>
+ <Button
+ type="button"
+ variant="outline"
+ size="sm"
+ icon={<Plus className="w-3.5 h-3.5" />}
+ onClick={handleAddChapter}
+ >
+ {t('storyEdit.addChapter')}
+ </Button>
+ </div>
 
-          {chapters.map((ch, idx) => (
-            <div
-              key={idx}
-              className="p-4 rounded-xl border border-border dark:border-ink-800 bg-sky-50 dark:bg-ink-900 space-y-3"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <input
-                  type="text"
-                  value={ch.title}
-                  onChange={(e) => handleChapterChange(idx, 'title', e.target.value)}
-                  className="flex-1 px-3 py-1.5 bg-white dark:bg-[#0f172a] border border-border dark:border-text rounded-lg text-sm font-serif font-semibold text-ink-900 dark:text-sky-100 focus:ring-2 focus:ring-primary-400 focus:outline-none"
-                  placeholder={t('storyEdit.chapterTitlePlaceholder', { count: idx + 1 })}
-                />
-                {chapters.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveChapter(idx)}
-                    className="p-1.5 text-muted hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
-                    title={t('storyEdit.deleteChapter')}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
+ {chapters.map((ch, idx) => (
+ <div
+ key={idx}
+ className="p-4 rounded-xl border border-border bg-accent-tint space-y-3"
+ >
+ <div className="flex items-center justify-between gap-3">
+ <input
+ type="text"
+ value={ch.title}
+ onChange={(e) => handleChapterChange(idx, 'title', e.target.value)}
+ className="flex-1 px-3 py-1.5 bg-surface border border-border rounded-lg text-sm font-serif font-semibold text-text focus:ring-2 focus:ring-border focus:outline-none"
+ placeholder={t('storyEdit.chapterTitlePlaceholder', { count: idx + 1 })}
+ />
+ {chapters.length > 1 && (
+ <button
+ type="button"
+ onClick={() => handleRemoveChapter(idx)}
+ className="p-1.5 text-muted hover:text-danger rounded-lg hover:bg-danger transition-colors"
+ title={t('storyEdit.deleteChapter')}
+ >
+ <Trash2 className="w-4 h-4" />
+ </button>
+ )}
+ </div>
 
-              <textarea
-                value={ch.content}
-                onChange={(e) => handleChapterChange(idx, 'content', e.target.value)}
-                rows={5}
-                className="w-full px-3 py-2 bg-white dark:bg-[#0f172a] border border-border dark:border-text rounded-lg text-sm font-serif leading-relaxed text-ink-800 dark:text-border focus:ring-2 focus:ring-primary-400 focus:outline-none resize-y"
-                placeholder={t('storyEdit.chapterContentPlaceholder')}
-              />
-            </div>
-          ))}
-        </div>
+ <textarea
+ value={ch.content}
+ onChange={(e) => handleChapterChange(idx, 'content', e.target.value)}
+ rows={5}
+ className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm font-serif leading-relaxed text-text focus:ring-2 focus:ring-border focus:outline-none resize-y"
+ placeholder={t('storyEdit.chapterContentPlaceholder')}
+ />
+ </div>
+ ))}
+ </div>
 
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-sky-100 dark:border-ink-800">
-          <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={isSaving}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            loading={isSaving}
-            icon={<Save className="w-4 h-4" />}
-          >
-            {t('storyEdit.saveChanges')}
-          </Button>
-        </div>
-      </form>
-    </Modal>
-  );
+ <div className="flex items-center justify-end gap-3 pt-4 border-t border-border ">
+ <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={isSaving}>
+ {t('common.cancel')}
+ </Button>
+ <Button
+ type="submit"
+ variant="primary"
+ size="sm"
+ loading={isSaving}
+ icon={<Save className="w-4 h-4" />}
+ >
+ {t('storyEdit.saveChanges')}
+ </Button>
+ </div>
+ </form>
+ </Modal>
+ );
 };

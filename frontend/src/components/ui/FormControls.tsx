@@ -2,11 +2,13 @@ import React from 'react';
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
+  hint?: string;
   error?: string;
 }
 
-export const Input: React.FC<InputProps> = ({ label, error, id, className = '', ...props }) => {
+export const Input: React.FC<InputProps> = ({ label, hint, error, id, className = '', ...props }) => {
   const inputId = id || (label ? `ui-input-${label.toLowerCase().replace(/\s+/g, '-')}` : undefined);
+  const msgId = inputId ? `${inputId}-msg` : undefined;
   return (
     <div className="space-y-1">
       {label && (
@@ -16,21 +18,26 @@ export const Input: React.FC<InputProps> = ({ label, error, id, className = '', 
       )}
       <input
         id={inputId}
-        className={`w-full px-3 py-2 rounded-card bg-surface text-text border border-border text-sm placeholder:text-muted ${className}`}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={msgId && (error || hint) ? msgId : undefined}
+        className={`w-full min-h-[44px] px-3 py-2 rounded-card bg-surface text-text border ${error ? 'border-danger' : 'border-border'} text-sm placeholder:text-muted ${className}`}
         {...props}
       />
-      {error && <p className="text-xs text-danger">{error}</p>}
+      {error && <p id={msgId} className="text-xs text-danger">{error}</p>}
+      {!error && hint && <p id={msgId} className="text-xs text-muted">{hint}</p>}
     </div>
   );
 };
 
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
+  hint?: string;
   error?: string;
 }
 
-export const Textarea: React.FC<TextareaProps> = ({ label, error, id, className = '', ...props }) => {
+export const Textarea: React.FC<TextareaProps> = ({ label, hint, error, id, className = '', ...props }) => {
   const areaId = id || (label ? `ui-textarea-${label.toLowerCase().replace(/\s+/g, '-')}` : undefined);
+  const msgId = areaId ? `${areaId}-msg` : undefined;
   return (
     <div className="space-y-1">
       {label && (
@@ -40,13 +47,57 @@ export const Textarea: React.FC<TextareaProps> = ({ label, error, id, className 
       )}
       <textarea
         id={areaId}
-        className={`w-full px-3 py-2 rounded-card bg-surface text-text border border-border text-sm placeholder:text-muted ${className}`}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={msgId && (error || hint) ? msgId : undefined}
+        className={`w-full px-3 py-2 rounded-card bg-surface text-text border ${error ? 'border-danger' : 'border-border'} text-sm placeholder:text-muted ${className}`}
         {...props}
       />
-      {error && <p className="text-xs text-danger">{error}</p>}
+      {error && <p id={msgId} className="text-xs text-danger">{error}</p>}
+      {!error && hint && <p id={msgId} className="text-xs text-muted">{hint}</p>}
     </div>
   );
 };
+
+export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
+  label?: string;
+  hint?: string;
+  error?: string;
+}
+
+export const Select: React.FC<SelectProps> = ({ label, hint, error, id, className = '', children, ...props }) => {
+  const selectId = id || (label ? `ui-select-${label.toLowerCase().replace(/\s+/g, '-')}` : undefined);
+  const msgId = selectId ? `${selectId}-msg` : undefined;
+  return (
+    <div className="space-y-1">
+      {label && (
+        <label htmlFor={selectId} className="block text-xs font-semibold text-text">
+          {label}
+        </label>
+      )}
+      <select
+        id={selectId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={msgId && (error || hint) ? msgId : undefined}
+        className={`w-full min-h-[44px] px-3 py-2 rounded-card bg-surface text-text border ${error ? 'border-danger' : 'border-border'} text-sm ${className}`}
+        {...props}
+      >
+        {children}
+      </select>
+      {error && <p id={msgId} className="text-xs text-danger">{error}</p>}
+      {!error && hint && <p id={msgId} className="text-xs text-muted">{hint}</p>}
+    </div>
+  );
+};
+
+export type DateFieldProps = Omit<InputProps, 'type'>;
+
+export const DateField: React.FC<DateFieldProps> = ({ className = '', ...props }) => (
+  <Input
+    type="date"
+    className={className}
+    {...props}
+  />
+);
 
 export interface ToggleProps {
   checked: boolean;
@@ -64,12 +115,12 @@ export const Toggle: React.FC<ToggleProps> = ({ checked, onChange, label, disabl
     disabled={disabled}
     onClick={() => onChange(!checked)}
     className={`inline-flex items-center w-11 h-6 rounded-chip border transition-colors p-0.5 ${
-      checked ? 'bg-sky-700 border-sky-700' : 'bg-surface border-border'
+      checked ? 'bg-accent border-ink' : 'bg-surface border-border'
     } disabled:opacity-50`}
   >
     <span
       className={`w-4 h-4 rounded-chip transition-transform ${
-        checked ? 'translate-x-5 bg-white' : 'translate-x-0 bg-ink dark:bg-white'
+        checked ? 'translate-x-5 bg-ink' : 'translate-x-0 bg-text'
       }`}
     />
   </button>
@@ -91,7 +142,7 @@ export const Slider: React.FC<SliderProps> = ({ label, id, className = '', ...pr
       <input
         id={sliderId}
         type="range"
-        className={`w-full accent-sky-500 cursor-pointer ${className}`}
+        className={`w-full accent-text cursor-pointer ${className}`}
         {...props}
       />
     </div>

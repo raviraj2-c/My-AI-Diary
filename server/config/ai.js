@@ -4,11 +4,23 @@
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 const DEFAULT_MODEL = 'gemini-2.5-flash';
-const MODEL = (process.env.GEMINI_MODEL || process.env.AI_MODEL || DEFAULT_MODEL).trim();
+let warnedAiModelDeprecation = false;
 
 function getModel() {
-  return (process.env.GEMINI_MODEL || process.env.AI_MODEL || DEFAULT_MODEL).trim();
+  if (process.env.GEMINI_MODEL && process.env.GEMINI_MODEL.trim()) {
+    return process.env.GEMINI_MODEL.trim();
+  }
+  if (process.env.AI_MODEL && process.env.AI_MODEL.trim()) {
+    if (!warnedAiModelDeprecation && process.env.NODE_ENV !== 'test') {
+      warnedAiModelDeprecation = true;
+      console.warn('⚠️ AI_MODEL is deprecated. Rename it to GEMINI_MODEL in your environment.');
+    }
+    return process.env.AI_MODEL.trim();
+  }
+  return DEFAULT_MODEL;
 }
+
+const MODEL = getModel();
 
 function getApiKey() {
   const apiKey = process.env.GEMINI_API_KEY;

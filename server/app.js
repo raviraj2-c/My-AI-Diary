@@ -154,6 +154,12 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
+// Local media uploads static serving (used when Cloudinary is not configured)
+app.use('/uploads', (req, res, next) => {
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  next();
+}, express.static(require('path').join(__dirname, 'uploads')));
+
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/diary', diaryRoutes);
@@ -168,6 +174,7 @@ app.use('/api/letters', letterRoutes);
 // Health Check (both /api/health and /health for platform probes)
 const healthHandler = (req, res) => {
   const { getModel, isAIConfigured, getGeminiTier, isDemoFreeTierAI } = require('./config/ai');
+  const { getAIStatus } = require('./services/llmClient');
   const dbConnected = mongoose.connection.readyState === 1;
   res.status(dbConnected ? 200 : 503).json({
     status: dbConnected ? 'ok' : 'error',
@@ -179,6 +186,7 @@ const healthHandler = (req, res) => {
     database: dbConnected ? 'connected' : 'disconnected',
     aiModel: getModel() || null,
     aiConfigured: isAIConfigured(),
+    aiStatus: getAIStatus(),
     geminiTier: getGeminiTier(),
     demoAiBanner: isDemoFreeTierAI(),
     uptime: process.uptime(),

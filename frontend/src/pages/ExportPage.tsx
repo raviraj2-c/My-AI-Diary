@@ -1,108 +1,92 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useAuth } from '../contexts/AuthContext';
-import { useDiary } from '../hooks/useDiary';
-import { StorybookExport } from '../components/Export/StorybookExport';
+import { AuthService } from '../services/authService';
 import { Card, Button } from '../components/common';
 import { useToast } from '../components/common/Toast';
-import { Download, FileText, Database, ShieldCheck, BookOpen } from 'lucide-react';
+import { Download, Database, ShieldCheck, BookOpen } from 'lucide-react';
 
 export const ExportPage: React.FC = () => {
-  const { t } = useTranslation();
-  const { user } = useAuth();
-  const { entries } = useDiary(user?.id || '');
-  const toast = useToast();
+ const { t } = useTranslation();
+ const toast = useToast();
 
-  const handleExportJSON = () => {
-    try {
-      if (entries.length === 0) {
-        toast.info(t('export.noEntries', 'No entries to export yet.'));
-        return;
-      }
-      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(entries, null, 2));
-      const downloadAnchor = document.createElement('a');
-      downloadAnchor.setAttribute('href', dataStr);
-      downloadAnchor.setAttribute('download', `minddiary-backup-${new Date().toISOString().slice(0, 10)}.json`);
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
-      toast.success(t('export.downloadSuccess', 'Your JSON diary backup was downloaded successfully.'));
-    } catch (err) {
-      console.error(err);
-      toast.error('Could not export your diary data.');
-    }
-  };
+ const handleExportJSON = async () => {
+ try {
+ await AuthService.downloadAllData();
+ toast.success(t('export.downloadSuccess', 'Your JSON diary backup was downloaded successfully.'));
+ } catch (err) {
+ console.error(err);
+ toast.error('Could not export your diary data.');
+ }
+ };
 
-  return (
-    <div className="space-y-8 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-serif font-bold text-ink-900 dark:text-sky-50">{t('export.title')}</h1>
-          <p className="text-sm text-muted dark:text-muted mt-0.5">
-            {t('export.subtitle')}
-          </p>
-        </div>
-        <Link to="/stories">
-          <Button variant="outline" size="sm" icon={<BookOpen className="w-4 h-4" />}>
-            {t('export.storybookLibrary')}
-          </Button>
-        </Link>
-      </div>
+ return (
+ <div className="space-y-8 animate-fade-in">
+ <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+ <div>
+ <h1 className="text-2xl font-serif font-bold text-text ">{t('export.title')}</h1>
+ <p className="text-sm text-muted mt-0.5">
+ {t('export.subtitle')}
+ </p>
+ </div>
+ <Link to="/journal?tab=stories">
+ <Button variant="outline" size="sm" icon={<BookOpen className="w-4 h-4" />}>
+ {t('export.storybookLibrary')}
+ </Button>
+ </Link>
+ </div>
 
-      <StorybookExport entries={entries} />
+ <Card className="p-6 md:p-8 border-border ">
+ <h3 className="text-base font-semibold text-text mb-1">{t('export.ownershipTitle')}</h3>
+ <p className="text-xs text-muted mb-6">
+ {t('export.ownershipDesc')}
+ </p>
 
-      <Card className="p-6 md:p-8 border-border dark:border-ink-800">
-        <h3 className="text-base font-semibold text-ink-900 dark:text-sky-50 mb-1">{t('export.ownershipTitle')}</h3>
-        <p className="text-xs text-muted dark:text-muted mb-6">
-          {t('export.ownershipDesc')}
-        </p>
+ <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+ <div className="p-4 rounded-xl border border-border bg-accent-tint flex flex-col justify-between">
+ <div>
+ <div className="flex items-center gap-2.5 mb-2 text-text ">
+ <BookOpen className="h-5 w-5" />
+ <h4 className="font-semibold text-sm text-text ">{t('export.storybookCardTitle')}</h4>
+ </div>
+ <p className="text-xs text-muted leading-relaxed">
+ {t('export.storybookCardDesc')}
+ </p>
+ </div>
+ <div className="mt-4 flex items-center text-xs text-muted">
+ <span>{t('export.storybookConfigurable')}</span>
+ </div>
+ </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-4 rounded-xl border border-border dark:border-ink-800 bg-sky-50 dark:bg-ink-900 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center gap-2.5 mb-2 text-primary-600 dark:text-primary-400">
-                <FileText className="h-5 w-5" />
-                <h4 className="font-semibold text-sm text-ink-900 dark:text-sky-100">{t('export.storybookCardTitle')}</h4>
-              </div>
-              <p className="text-xs text-muted dark:text-muted leading-relaxed">
-                {t('export.storybookCardDesc')}
-              </p>
-            </div>
-            <div className="mt-4 flex items-center text-xs text-muted">
-              <span>{t('export.storybookConfigurable')}</span>
-            </div>
-          </div>
+ <div className="p-4 rounded-xl border border-border bg-accent-tint flex flex-col justify-between">
+ <div>
+ <div className="flex items-center gap-2.5 mb-2 text-text ">
+ <Database className="h-5 w-5" />
+ <h4 className="font-semibold text-sm text-text ">{t('export.jsonCardTitle')}</h4>
+ </div>
+ <p className="text-xs text-muted leading-relaxed">
+ {t('export.jsonCardDesc')}
+ </p>
+ </div>
+ <div className="mt-4">
+ <Button
+ onClick={handleExportJSON}
+ variant="secondary"
+ size="sm"
+ icon={<Download className="h-4 w-4" />}
+ className="w-full sm:w-auto"
+ >
+ {t('export.downloadJson')}
+ </Button>
+ </div>
+ </div>
+ </div>
 
-          <div className="p-4 rounded-xl border border-border dark:border-ink-800 bg-sky-50 dark:bg-ink-900 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center gap-2.5 mb-2 text-text dark:text-border">
-                <Database className="h-5 w-5" />
-                <h4 className="font-semibold text-sm text-ink-900 dark:text-sky-100">{t('export.jsonCardTitle')}</h4>
-              </div>
-              <p className="text-xs text-muted dark:text-muted leading-relaxed">
-                {t('export.jsonCardDesc')}
-              </p>
-            </div>
-            <div className="mt-4">
-              <Button
-                onClick={handleExportJSON}
-                variant="secondary"
-                size="sm"
-                icon={<Download className="h-4 w-4" />}
-                className="w-full sm:w-auto"
-              >
-                {t('export.downloadJson')}
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-6 pt-4 border-t border-sky-100 dark:border-ink-800 flex items-center gap-2 text-xs text-muted">
-          <ShieldCheck className="w-4 h-4 text-muted" />
-          <span>{t('export.browserNotice')}</span>
-        </div>
-      </Card>
-    </div>
-  );
+ <div className="mt-6 pt-4 border-t border-border flex items-center gap-2 text-xs text-muted">
+ <ShieldCheck className="w-4 h-4 text-muted" />
+ <span>{t('export.browserNotice')}</span>
+ </div>
+ </Card>
+ </div>
+ );
 };
