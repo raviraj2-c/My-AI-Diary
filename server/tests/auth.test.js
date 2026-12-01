@@ -333,6 +333,7 @@ describe('Auth API & Security', () => {
 
       // Mock User.findById to simulate database connection drop / timeout
       const origFindById = User.findById;
+      const errSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
       User.findById = jest.fn().mockImplementation(() => {
         throw new Error('MongoNetworkTimeoutError: connection timed out');
       });
@@ -346,6 +347,7 @@ describe('Auth API & Security', () => {
         expect(res.body.message).toMatch(/temporarily unavailable/i);
       } finally {
         User.findById = origFindById;
+        errSpy.mockRestore();
       }
     });
 

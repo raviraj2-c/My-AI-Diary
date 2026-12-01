@@ -71,11 +71,13 @@ describe('Backend Unit Tests — Utils, Services, Config, Models, Scripts (§5)'
     });
 
     it('BE-UNIT-ENC-002: double-encryption guard, tamper failure, and non-string edge cases', () => {
+      const errSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
       const enc = encryptText('hello');
       expect(encryptText(enc)).toBe(enc);
       const parts = enc.split(':');
       parts[4] = Buffer.from('tampered').toString('hex');
       expect(decryptText(parts.join(':'))).toBe('[could not decrypt]');
+      errSpy.mockRestore();
       expect(encryptText('')).toBe('');
       expect(encryptText(null)).toBeNull();
       expect(decryptText('legacy plaintext')).toBe('legacy plaintext');
