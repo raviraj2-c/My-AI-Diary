@@ -55,7 +55,7 @@ describe('Backend API — Upload, Export, Letters & Student (§4.7–§4.10)', (
     it('BE-LET-001: enforces >= 1 day future, hides locked content, unlocks after deliverOn (fake timers), and isolates ownership', async () => {
       const unfreeze = freezeTime('2026-06-15T10:00:00.000Z');
       const { user, token } = await createUser();
-      const { token: tokB } = await createUser();
+      const { user: uB } = await createUser();
 
       // Same calendar day -> 400
       const tooSoon = await request(app).post('/api/letters').set(authHeader(token)).send({
@@ -86,19 +86,21 @@ describe('Backend API — Upload, Export, Letters & Student (§4.7–§4.10)', (
       const locked = await request(app).get(`/api/letters/${letterId}`).set(authHeader(token));
       expect(locked.status).toBe(403);
 
-      // Advance clock past deliverOn -> due + unlockable
+      // Advance clock past deliverOn -> due + unlockable (refresh JWT after >24h jump)
       jest.setSystemTime(new Date('2026-06-16T12:00:00.000Z'));
-      const due = await request(app).get('/api/letters/due').set(authHeader(token));
+      const freshToken = require('../../utils/generateToken')(user._id, 0);
+      const due = await request(app).get('/api/letters/due').set(authHeader(freshToken));
       expect(due.status).toBe(200);
       expect(due.body.data.length).toBe(1);
 
-      const opened = await request(app).get(`/api/letters/${letterId}`).set(authHeader(token));
+      const opened = await request(app).get(`/api/letters/${letterId}`).set(authHeader(freshToken));
       expect(opened.status).toBe(200);
       expect(opened.body.data.content).toBe('Keep going, you are doing great.');
       expect(opened.body.data.openedAt).toBeTruthy();
 
-      expect((await request(app).delete(`/api/letters/${letterId}`).set(authHeader(tokB))).status).toBe(404);
-      expect((await request(app).delete(`/api/letters/${letterId}`).set(authHeader(token))).status).toBe(200);
+      const freshTokB = require('../../utils/generateToken')(uB._id, 0);
+      expect((await request(app).delete(`/api/letters/${letterId}`).set(authHeader(freshTokB))).status).toBe(404);
+      expect((await request(app).delete(`/api/letters/${letterId}`).set(authHeader(freshToken))).status).toBe(200);
       unfreeze();
     });
   });

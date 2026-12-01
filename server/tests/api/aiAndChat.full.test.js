@@ -163,17 +163,17 @@ describe('Backend API — AI & Chat (/api/ai, /api/chat, §4.5–§4.6)', () => 
   });
 
   it('BE-AI-006: Daily 30/day quota resets next day (fake timers)', async () => {
-    const unfreeze = freezeTime('2026-06-15T10:00:00.000Z');
+    const unfreeze = freezeTime('2026-06-15T23:55:00.000Z');
     const { user, token } = await createUser({ allowAIFeatures: true });
     await User.findByIdAndUpdate(user._id, {
-      aiDailyUsage: { count: 30, lastReset: new Date('2026-06-15T10:00:00.000Z') },
+      aiDailyUsage: { count: 30, lastReset: new Date('2026-06-15T23:55:00.000Z') },
     });
     mockLLM({ text: 'ok' });
 
     const blocked = await request(app).post('/api/chat/messages').set(authHeader(token)).send({ message: 'hi' });
     expect(blocked.status).toBe(429);
 
-    jest.setSystemTime(new Date('2026-06-16T10:00:00.000Z'));
+    jest.setSystemTime(new Date('2026-06-16T00:05:00.000Z'));
     const nextDay = await request(app).post('/api/chat/messages').set(authHeader(token)).send({ message: 'hi again' });
     expect(nextDay.status).toBe(200);
     unfreeze();
