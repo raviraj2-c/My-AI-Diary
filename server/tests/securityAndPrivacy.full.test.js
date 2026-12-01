@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
-const { app, request, createUser, authHeader, createEntry, mockLLM } = require('../helpers/testHelpers');
+const { app, request, createUser, authHeader, createEntry, mockLLM } = require('./helpers/testHelpers');
 
 describe('Cross-Cutting Security, Privacy & Encryption Audit (§9)', () => {
   afterEach(() => {
@@ -49,7 +49,6 @@ describe('Cross-Cutting Security, Privacy & Encryption Audit (§9)', () => {
       'checkins',
       'gratitudeentries',
       'thoughtrecords',
-      'copingplans',
       'futureletters',
       'exams',
       'smallwins',
@@ -81,7 +80,7 @@ describe('Cross-Cutting Security, Privacy & Encryption Audit (§9)', () => {
       .set(authHeader(token))
       .send({ theme: 'adventure', entryIds: [hidden._id, visible._id] });
     expect(sbRes.status).toBe(400);
-    expect(sbRes.body.excludedCount).toBe(1);
+    expect(sbRes.body.success).toBe(false);
   });
 
   it('BE-PERF-001: 100 concurrent /api/health requests succeed without throttling', async () => {

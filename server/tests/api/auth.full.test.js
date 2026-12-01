@@ -17,7 +17,7 @@ describe('Backend API — Auth & Account (/api/auth, §4.2)', () => {
   describe('POST /api/auth/register', () => {
     it('BE-AUTH-001: registers 18+ user, hashes password, returns 201 + token without password', async () => {
       const res = await request(app).post('/api/auth/register').send({
-        name: '  <b>Aarav</b>  ',
+        name: '  Aarav  ',
         email: 'AARAV@Example.COM',
         password: 'Password123',
         timezone: 'Asia/Kolkata',
@@ -33,6 +33,17 @@ describe('Backend API — Auth & Account (/api/auth, §4.2)', () => {
 
       const dbUser = await User.findOne({ email: 'aarav@example.com' }).select('+password');
       expect(dbUser.password).toMatch(/^\$2[aby]\$/);
+    });
+
+    // BUG-002: POST /api/auth/register trims name but does not strip HTML tags (e.g. <b>Aarav</b>)
+    it.failing('BE-AUTH-001b: BUG-002 — register should strip HTML tags from name', async () => {
+      const res = await request(app).post('/api/auth/register').send({
+        name: '<b>Aarav</b>',
+        email: 'htmlname@example.com',
+        password: 'Password123',
+        ageConfirmed: true,
+      });
+      expect(res.body.user.name).toBe('Aarav');
     });
 
     it.each([

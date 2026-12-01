@@ -46,7 +46,7 @@ describe('Frontend — Auth Pages & Forms (§7)', () => {
     await user.type(screen.getByLabelText(/name/i), 'Aarav');
     await user.type(screen.getByLabelText(/email/i), 'aarav@example.com');
     await user.type(screen.getByLabelText(/^password$/i), 'Password123');
-    await user.type(screen.getByLabelText(/confirm/i), 'Mismatch123');
+    await user.type(screen.getByLabelText(/confirm new password/i), 'Mismatch123');
     expect(screen.getByText(/do not match/i)).toBeInTheDocument();
 
     const ageCheckbox = screen.getByRole('checkbox');
@@ -59,7 +59,7 @@ describe('Frontend — Auth Pages & Forms (§7)', () => {
       '/api/auth/forgot-password': { status: 200, body: { success: true, message: 'If an account exists, a reset link was sent.' } },
     })));
 
-    renderWithProviders(<ForgotPassword onBackToLogin={vi.fn()} />);
+    renderWithProviders(<ForgotPassword onBackToLogin={vi.fn()} />, { withAuth: true });
     await user.type(screen.getByLabelText(/email/i), 'aarav@example.com');
     await user.click(screen.getByRole('button', { name: /send reset/i }));
 

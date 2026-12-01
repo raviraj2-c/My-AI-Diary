@@ -114,11 +114,11 @@ const userSchema = new mongoose.Schema({
   },
   allowAIFeatures: {
     type: Boolean,
-    default: false
+    default: true
   },
   allowDiaryAI: {
     type: Boolean,
-    default: false
+    default: true
   },
   isStudent: {
     type: Boolean,

@@ -1,0 +1,43 @@
+name: MindDiary Test Suite
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install dependencies
+        run: |
+          npm --prefix server ci
+          npm --prefix frontend ci
+
+      - name: Frontend lint, i18n check & typecheck
+        run: |
+          npm --prefix frontend run lint
+          npm --prefix frontend run i18n:check
+          cd frontend && npx tsc -b
+
+      - name: Frontend unit & component tests (with coverage)
+        run: cd frontend && npx vitest run --coverage
+
+      - name: Backend unit, API & security tests (with coverage)
+        env:
+          NODE_ENV: test
+          JWT_SECRET: ci-test-jwt-secret-must-be-at-least-32-chars
+          ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+        run: cd server && npm run test:coverage

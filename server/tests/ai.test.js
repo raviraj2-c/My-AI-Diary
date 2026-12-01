@@ -19,7 +19,7 @@ describe('AI Endpoints, Safeguards & Mocked LLM', () => {
   });
 
   it('AI disabled: returns 403 AI_DISABLED when allowAIFeatures is false', async () => {
-    // User by default has allowAIFeatures: false
+    await User.findByIdAndUpdate(user.id || user._id, { allowAIFeatures: false });
     const res = await request(app)
       .post('/api/chat/messages')
       .set('Authorization', `Bearer ${token}`)

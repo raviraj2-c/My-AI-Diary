@@ -29,7 +29,11 @@ async function createUser(overrides = {}) {
     throw new Error(`createUser failed (${res.status}): ${JSON.stringify(res.body)}`);
   }
 
-  if (overrides.allowAIFeatures || overrides.allowDiaryAI || overrides.isStudent) {
+  if (
+    overrides.allowAIFeatures !== undefined ||
+    overrides.allowDiaryAI !== undefined ||
+    overrides.isStudent !== undefined
+  ) {
     await User.findByIdAndUpdate(res.body.user.id || res.body.user._id, {
       ...(overrides.allowAIFeatures !== undefined ? { allowAIFeatures: overrides.allowAIFeatures } : {}),
       ...(overrides.allowDiaryAI !== undefined ? { allowDiaryAI: overrides.allowDiaryAI } : {}),

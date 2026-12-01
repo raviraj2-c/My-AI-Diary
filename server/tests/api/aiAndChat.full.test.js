@@ -7,7 +7,8 @@ const {
   mockLLM,
   freezeTime,
 } = require('../helpers/testHelpers');
-const { ThoughtRecord, ChatMessage, Storybook } = require('../../config/models');
+const { ThoughtRecord, ChatMessage, Storybook, User } = require('../../config/models');
+const { isEncrypted } = require('../../utils/encrypt');
 
 describe('Backend API — AI & Chat (/api/ai, /api/chat, §4.5–§4.6)', () => {
   afterEach(() => {
@@ -106,7 +107,7 @@ describe('Backend API — AI & Chat (/api/ai, /api/chat, §4.5–§4.6)', () => 
       });
     expect(created.status).toBe(201);
     const raw = await ThoughtRecord.collection.findOne({ user: user._id });
-    expect(raw.thought.startsWith('enc:v1:')).toBe(true);
+    expect(isEncrypted(raw.thought)).toBe(true);
 
     expect((await request(app).delete(`/api/ai/thoughts/${created.body.data._id}`).set(authHeader(tokB))).status).toBe(404);
     expect((await request(app).delete(`/api/ai/thoughts/${created.body.data._id}`).set(authHeader(token))).status).toBe(200);
@@ -125,12 +126,21 @@ describe('Backend API — AI & Chat (/api/ai, /api/chat, §4.5–§4.6)', () => 
     const gen = await request(app)
       .post('/api/ai/generate-storybook')
       .set(authHeader(token))
-      .send({ theme: 'lighthearted', entryIds: [entry._id] });
+      .send({
+        theme: 'comedy',
+        startDate: '2020-01-01',
+        endDate: '2030-12-31',
+        length: 'short',
+        tone: 'reflective',
+        language: 'en',
+        entryIds: [entry._id],
+      });
     expect(gen.status).toBe(200);
-    const sbId = gen.body.data._id;
+    const sbId = gen.body.data._id || gen.body.data.id;
 
-    const rawSb = await Storybook.collection.findOne({ _id: new (require('mongoose').Types.ObjectId)(sbId) });
-    expect(rawSb.chapters[0].content.startsWith('enc:v1:')).toBe(true);
+    const rawSb = await Storybook.collection.findOne({ user: user._id });
+    expect(rawSb).toBeTruthy();
+    expect(isEncrypted(rawSb.chapters[0].content)).toBe(true);
 
     expect((await request(app).get('/api/ai/storybooks').set(authHeader(token))).status).toBe(200);
     expect((await request(app).get(`/api/ai/storybooks/${sbId}`).set(authHeader(token))).status).toBe(200);
@@ -142,7 +152,7 @@ describe('Backend API — AI & Chat (/api/ai, /api/chat, §4.5–§4.6)', () => 
     const chatRes = await request(app).post('/api/chat/messages').set(authHeader(token)).send({ message: 'I feel stressed' });
     expect(chatRes.status).toBe(200);
     const rawChat = await ChatMessage.collection.findOne({ user: user._id });
-    expect(rawChat.content.startsWith('enc:v1:')).toBe(true);
+    expect(isEncrypted(rawChat.content)).toBe(true);
 
     const hist = await request(app).get('/api/chat/messages').set(authHeader(token));
     expect(hist.status).toBe(200);
@@ -155,9 +165,8 @@ describe('Backend API — AI & Chat (/api/ai, /api/chat, §4.5–§4.6)', () => 
   it('BE-AI-006: Daily 30/day quota resets next day (fake timers)', async () => {
     const unfreeze = freezeTime('2026-06-15T10:00:00.000Z');
     const { user, token } = await createUser({ allowAIFeatures: true });
-    await require('../../config/models').User.findByIdAndUpdate(user._id, {
-      aiUsageCount: 30,
-      aiUsageDate: '2026-06-15',
+    await User.findByIdAndUpdate(user._id, {
+      aiDailyUsage: { count: 30, lastReset: new Date('2026-06-15T10:00:00.000Z') },
     });
     mockLLM({ text: 'ok' });
 

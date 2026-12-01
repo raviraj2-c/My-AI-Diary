@@ -42,9 +42,10 @@ describe('Backend API — Diary (/api/diary, §4.3)', () => {
     expect(res.body.data.content).not.toContain('<script>');
     expect(res.body.data.content).not.toContain('javascript:');
 
+    const { isEncrypted } = require('../../utils/encrypt');
     const raw = await DiaryEntry.collection.findOne({ _id: new mongoose.Types.ObjectId(res.body.data._id) });
-    expect(raw.content.startsWith('enc:v1:')).toBe(true);
-    expect(raw.media[0].caption.startsWith('enc:v1:')).toBe(true);
+    expect(isEncrypted(raw.content)).toBe(true);
+    expect(isEncrypted(raw.media[0].caption)).toBe(true);
   });
 
   it('BE-DIARY-002: enforces >20 tags (400), tag >30 chars (400), invalid mood (400), and foreign media prefix (400)', async () => {

@@ -30,8 +30,10 @@ describe('Frontend — Settings, Public Pages, Services & §11 Checks', () => {
     vi.stubGlobal('fetch', fetchSpy);
 
     renderWithProviders(<SettingsPage />, { withAuth: true });
-    const darkBtns = screen.getAllByRole('button', { name: /dark/i });
-    await user.click(darkBtns[0]);
+    await user.click(screen.getAllByRole('button', { name: /look/i })[0]);
+    expect(await screen.findAllByText(/Appearance/i)).toBeTruthy();
+    const themeBtns = await screen.findAllByRole('button', { name: /night|dark/i });
+    await user.click(themeBtns[0]);
     expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 
@@ -59,7 +61,7 @@ describe('Frontend — Settings, Public Pages, Services & §11 Checks', () => {
   });
 
   // BUG-001 (§11.10): Helplines currently have lastVerified: null; tracked as failing release blocker
-  it.failing('FE-DATA-001 (§11.10): BUG-001 — every helpline entry must have a verified non-stale lastVerified date', () => {
+  it.fails('FE-DATA-001 (§11.10): BUG-001 — every helpline entry must have a verified non-stale lastVerified date', () => {
     for (const country of Object.values(HELPLINES_BY_COUNTRY)) {
       for (const item of country.helplines) {
         expect(item.lastVerified).not.toBeNull();

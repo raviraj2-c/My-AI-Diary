@@ -7,7 +7,8 @@ const {
   mockLLM,
   freezeTime,
 } = require('../helpers/testHelpers');
-const { FutureLetter, Exam, SmallWin } = require('../../config/models');
+const { FutureLetter, Exam, SmallWin, Storybook } = require('../../config/models');
+const { isEncrypted } = require('../../utils/encrypt');
 
 describe('Backend API — Upload, Export, Letters & Student (§4.7–§4.10)', () => {
   afterEach(() => {
@@ -18,9 +19,9 @@ describe('Backend API — Upload, Export, Letters & Student (§4.7–§4.10)', (
 
   describe('Export (/api/export, §4.8)', () => {
     it('BE-EXP-001: exports JSON entries, rejects unsupported format 400, and tracks POST storybook download (§11.3)', async () => {
-      const { token } = await createUser({ allowAIFeatures: true });
+      const { user, token } = await createUser({ allowAIFeatures: true });
       const { token: tokB } = await createUser();
-      const entry = await createEntry(token, { title: 'Exportable' });
+      await createEntry(token, { title: 'Exportable' });
 
       const badFmt = await request(app).get('/api/export/entries?format=xml').set(authHeader(token));
       expect(badFmt.status).toBe(400);
@@ -31,9 +32,16 @@ describe('Backend API — Upload, Export, Letters & Student (§4.7–§4.10)', (
       expect(jsonExp.body.totalEntries).toBe(1);
       expect(jsonExp.body.data[0].title).toBe('Exportable');
 
-      mockLLM({ text: JSON.stringify({ title: 'Story', chapters: [{ title: 'Ch1', content: 'Text' }] }) });
-      const gen = await request(app).post('/api/ai/generate-storybook').set(authHeader(token)).send({ theme: 'romantic', entryIds: [entry._id] });
-      const sbId = gen.body.data._id;
+      const sb = await Storybook.create({
+        user: user._id,
+        title: 'Story',
+        theme: 'romantic',
+        startDate: new Date(),
+        endDate: new Date(),
+        chapters: [{ title: 'Ch1', content: 'Text' }],
+        generatedContent: 'Text',
+      });
+      const sbId = sb._id.toString();
 
       // POST (not GET per §11.3)
       const dl = await request(app).post(`/api/export/storybook/${sbId}/download`).set(authHeader(token));
@@ -50,11 +58,11 @@ describe('Backend API — Upload, Export, Letters & Student (§4.7–§4.10)', (
       const { user, token } = await createUser();
       const { token: tokB } = await createUser();
 
-      // 23h59m in the future -> 400
+      // Same calendar day -> 400
       const tooSoon = await request(app).post('/api/letters').set(authHeader(token)).send({
         title: 'Soon',
         content: 'Too soon',
-        deliverOn: '2026-06-16T09:59:00.000Z',
+        deliverOn: '2026-06-15T23:59:00.000Z',
       });
       expect(tooSoon.status).toBe(400);
 
@@ -68,7 +76,7 @@ describe('Backend API — Upload, Export, Letters & Student (§4.7–§4.10)', (
       const letterId = ok.body.data.id;
 
       const raw = await FutureLetter.collection.findOne({ user: user._id });
-      expect(raw.content.startsWith('enc:v1:')).toBe(true);
+      expect(isEncrypted(raw.content)).toBe(true);
 
       // List omits locked content
       const list = await request(app).get('/api/letters').set(authHeader(token));
@@ -112,7 +120,7 @@ describe('Backend API — Upload, Export, Letters & Student (§4.7–§4.10)', (
       });
       expect(ex.status).toBe(201);
       const rawEx = await Exam.collection.findOne({ user: user._id });
-      expect(rawEx.notes.startsWith('enc:v1:')).toBe(true);
+      expect(isEncrypted(rawEx.notes)).toBe(true);
       expect((await request(app).get('/api/student/exams').set(authHeader(token))).body.data.length).toBe(1);
       expect((await request(app).delete(`/api/student/exams/${ex.body.data._id}`).set(authHeader(tokB))).status).toBe(404);
       expect((await request(app).delete(`/api/student/exams/${ex.body.data._id}`).set(authHeader(token))).status).toBe(200);
@@ -138,7 +146,7 @@ describe('Backend API — Upload, Export, Letters & Student (§4.7–§4.10)', (
         .send({ dateKey: '2026-06-15', tasks: [{ text: 'Read 1 chapter', completed: true }] });
       expect(sw.status).toBe(200);
       const rawSw = await SmallWin.collection.findOne({ user: user._id });
-      expect(rawSw.tasks[0].text.startsWith('enc:v1:')).toBe(true);
+      expect(isEncrypted(rawSw.tasks[0].text)).toBe(true);
     });
   });
 });

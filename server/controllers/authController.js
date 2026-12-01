@@ -48,8 +48,8 @@ function formatUserSettings(user) {
     },
     appLockEnabled: user.appLockEnabled || false,
     appLockTimeoutMinutes: user.appLockTimeoutMinutes || 5,
-    allowAIFeatures: user.allowAIFeatures || false,
-    allowDiaryAI: user.allowDiaryAI || false,
+    allowAIFeatures: user.allowAIFeatures ?? true,
+    allowDiaryAI: user.allowDiaryAI ?? true,
     isStudent: user.isStudent || false
   };
 }
@@ -686,8 +686,8 @@ const exportAllData = async (req, res, next) => {
           language: user.language,
           country: user.country,
           trustedContact: user.trustedContact,
-          allowAIFeatures: user.allowAIFeatures || false,
-          allowDiaryAI: user.allowDiaryAI || false
+          allowAIFeatures: user.allowAIFeatures ?? true,
+          allowDiaryAI: user.allowDiaryAI ?? true
         },
         stats: {
           totalEntries: user.totalEntries,
