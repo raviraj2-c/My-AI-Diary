@@ -1,4 +1,3 @@
-const mongoose = require('mongoose');
 const { app, request, createUser, authHeader, createEntry } = require('../helpers/testHelpers');
 const { CheckIn, GratitudeEntry, CopingPlan } = require('../../config/models');
 const { isEncrypted } = require('../../utils/encrypt');

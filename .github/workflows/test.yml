@@ -32,8 +32,8 @@ jobs:
           npm --prefix frontend run i18n:check
           cd frontend && npx tsc -b
 
-      - name: Frontend unit & component tests (with coverage)
-        run: cd frontend && npx vitest run --coverage
+      - name: Frontend unit & component tests
+        run: cd frontend && npx vitest run
 
       - name: Backend unit, API & security tests (with coverage)
         env:

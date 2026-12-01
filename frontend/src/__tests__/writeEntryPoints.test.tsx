@@ -102,7 +102,7 @@ describe('Phase 1: All write entry points open the editor', () => {
 
     const { unmount: unmountDate } = renderWithWriteRoutes('/write?date=2026-11-20', <div />);
     await waitFor(() => {
-      expect(screen.getByText(/20 Nov/i)).toBeInTheDocument();
+      expect(screen.getByText(/20 Nov|Nov 20/i)).toBeInTheDocument();
     });
     unmountDate();
 

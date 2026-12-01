@@ -4,7 +4,6 @@ const {
   createUser,
   authHeader,
   createEntry,
-  mockLLM,
   freezeTime,
 } = require('../helpers/testHelpers');
 const { FutureLetter, Exam, SmallWin, Storybook } = require('../../config/models');
