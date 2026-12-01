@@ -34,3 +34,6 @@ frontend/coverage
 *.env
 !*.env.example
 !*.env.development
+
+# Archives (prevent accidental secret/env leaks)
+*.zip
