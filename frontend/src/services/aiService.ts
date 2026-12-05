@@ -263,7 +263,7 @@ export class AIService {
  // AI Usage status
  static async getAIUsage(): Promise<AIUsage> {
  const res = await apiRequest<AIUsage>(API_CONFIG.ENDPOINTS.AI.USAGE);
- return res.data || { count: 0, limit: 30, remaining: 30, allowAIFeatures: false };
+ return res.data || { count: 0, limit: 30, remaining: 30, allowAIFeatures: true };
  }
 
  // Thought records (CBT)

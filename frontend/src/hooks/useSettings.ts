@@ -141,6 +141,13 @@ export const useSettings = () => {
  setSettings(finalMerged);
  localStorage.setItem(key, JSON.stringify(finalMerged));
  applyDomSettings(finalMerged);
+ window.dispatchEvent(
+ new CustomEvent('minddiary_user_settings_updated', { detail: { settings: finalMerged } })
+ );
+ } else {
+ window.dispatchEvent(
+ new CustomEvent('minddiary_user_settings_updated', { detail: { settings: updated } })
+ );
  }
  } catch (err: unknown) {
  // Roll back immediately

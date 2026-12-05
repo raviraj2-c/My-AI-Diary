@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { useSettings } from '../hooks/useSettings';
 import { ChatService } from '../services/chatService';
 import { AskDiaryResponse, UsedDiaryEntry } from '../types';
 import { Card, Button, Spinner, Modal } from '../components/common';
@@ -29,7 +29,7 @@ interface HistoryMessage {
 
 export const AskDiaryPage: React.FC = () => {
  const { t, i18n } = useTranslation();
- const { user } = useAuth();
+ const { settings } = useSettings();
  const toast = useToast();
  const navigate = useNavigate();
 
@@ -42,7 +42,7 @@ export const AskDiaryPage: React.FC = () => {
  const [askError, setAskError] = useState<string | null>(null);
  const [historyMessages, setHistoryMessages] = useState<HistoryMessage[]>([]);
 
- const isAIOffInSettings = user?.settings?.allowAIFeatures === false || user?.settings?.allowDiaryAI === false;
+ const isAIOffInSettings = settings.allowAIFeatures === false || settings.allowDiaryAI === false;
 
  useEffect(() => {
  let isMounted = true;
@@ -181,12 +181,12 @@ export const AskDiaryPage: React.FC = () => {
  <AlertCircle className="w-5 h-5 text-text shrink-0 mt-0.5" />
  <div className="space-y-2">
  <h3 className="text-sm font-semibold text-text ">
- {user?.settings?.allowAIFeatures === false
+ {settings.allowAIFeatures === false
  ? t('askDiary.aiOffTitle')
  : t('askDiary.diaryOffTitle')}
  </h3>
  <p className="text-xs text-text leading-relaxed">
- {user?.settings?.allowAIFeatures === false
+ {settings.allowAIFeatures === false
  ? t('askDiary.aiOffDesc')
  : t('askDiary.diaryOffDesc')}
  </p>

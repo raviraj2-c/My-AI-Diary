@@ -61,8 +61,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
  const handleLogout = () => {
  setUser(null);
  };
+ const handleSettingsUpdated = (e: Event) => {
+ const custom = e as CustomEvent<{ settings?: Partial<User['settings']> }>;
+ if (custom.detail?.settings) {
+ setUser((prev) =>
+ prev ? { ...prev, settings: { ...prev.settings, ...custom.detail.settings } as User['settings'] } : prev
+ );
+ }
+ };
  window.addEventListener('minddiary_logout', handleLogout);
- return () => window.removeEventListener('minddiary_logout', handleLogout);
+ window.addEventListener('minddiary_user_settings_updated', handleSettingsUpdated);
+ return () => {
+ window.removeEventListener('minddiary_logout', handleLogout);
+ window.removeEventListener('minddiary_user_settings_updated', handleSettingsUpdated);
+ };
  }, []);
 
  const login = async (email: string, password: string): Promise<void> => {
