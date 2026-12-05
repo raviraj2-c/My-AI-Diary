@@ -1,5 +1,5 @@
 const { User, CheckIn, HabitLog, GratitudeEntry, DiaryEntry, CalmSession, SelfCheck, CounselorReport, CopingPlan, FutureLetter } = require('../config/models');
-const { computeWellnessInsights, toDayKey } = require('../utils/insights');
+const { computeWellnessInsights } = require('../utils/insights');
 const { getMoodDays } = require('../utils/moodScale');
 const { checkRisk } = require('../utils/riskCheck');
 const { stripAllTags } = require('../utils/sanitize');
@@ -9,19 +9,9 @@ const {
   dayRange,
   todayKey,
   keyOf,
-  getPreviousDateKey,
-  resolveTimezone
+  getPreviousDateKey
 } = require('../utils/dates');
 const crypto = require('crypto');
-
-/**
- * Normalizes any date to UTC day start (midnight)
- */
-function getUtcDayStart(dateInput) {
-  const d = dateInput ? new Date(dateInput) : new Date();
-  if (isNaN(d.getTime())) return new Date();
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-}
 
 // ==================== CHECK-INS ====================
 
@@ -118,7 +108,7 @@ const getCheckIns = async (req, res, next) => {
 
     const checkIns = await CheckIn.find(query)
       .sort({ date: -1 })
-      .limit(Math.min(100, Number(limit)));
+      .limit(Math.min(100, Math.max(1, parseInt(limit, 10) || 60)));
 
     res.json({
       success: true,
@@ -228,7 +218,7 @@ const getHabits = async (req, res, next) => {
 
     const habits = await HabitLog.find(query)
       .sort({ date: -1 })
-      .limit(Math.min(100, Number(limit)));
+      .limit(Math.min(100, Math.max(1, parseInt(limit, 10) || 60)));
 
     res.json({
       success: true,
@@ -328,7 +318,7 @@ const getGratitudeEntries = async (req, res, next) => {
     const { limit = 50 } = req.query;
     const entries = await GratitudeEntry.find({ user: req.user.id })
       .sort({ date: -1, createdAt: -1 })
-      .limit(Math.min(100, Number(limit)));
+      .limit(Math.min(100, Math.max(1, parseInt(limit, 10) || 50)));
 
     res.json({
       success: true,

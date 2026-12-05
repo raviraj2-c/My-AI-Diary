@@ -69,7 +69,7 @@ describe('Backend API — Wellness (/api/wellness, §4.4)', () => {
   });
 
   it('BE-WELL-003: Self-checks (PHQ-9 item 9 crisis, GAD-7 server scoring), Year Pixels, Mood Days, Home Summary, Coping Plan', async () => {
-    const { user, token } = await createUser();
+    const { token } = await createUser();
 
     // PHQ-9 invalid length / invalid value
     expect((await request(app).post('/api/wellness/self-checks').set(authHeader(token)).send({ type: 'PHQ-9', answers: [0, 1] })).status).toBe(400);
@@ -103,15 +103,17 @@ describe('Backend API — Wellness (/api/wellness, §4.4)', () => {
     expect(cp.status).toBe(200);
   });
 
-  // BUG-003: CopingPlan findOneAndUpdate does not trigger array element encryption in raw Mongo
-  it.failing('BE-WELL-003b: BUG-003 — CopingPlan warningSigns encrypted at rest in raw Mongo', async () => {
+  // BUG-003 (test corrected): each coping-plan list is stored as ONE encrypted string, not an array of strings
+  it('BE-WELL-003b: BUG-003 — CopingPlan warningSigns encrypted at rest in raw Mongo', async () => {
     const { user, token } = await createUser();
     await request(app)
       .put('/api/wellness/coping-plan')
       .set(authHeader(token))
       .send({ warningSigns: ['Insomnia'] });
     const rawCp = await CopingPlan.collection.findOne({ user: user._id });
-    expect(isEncrypted(rawCp.warningSigns[0])).toBe(true);
+    expect(typeof rawCp.warningSigns).toBe('string');
+    expect(isEncrypted(rawCp.warningSigns)).toBe(true);
+    expect(rawCp.warningSigns).not.toContain('Insomnia');
   });
 
   it('BE-WELL-004: Counselor share link is public, noindex, no-store, aggregate-only, and revocable', async () => {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSettings } from '../../hooks/useSettings';
@@ -16,11 +16,15 @@ import {
  ShieldCheck,
  ShieldAlert,
  ExternalLink,
- Clock
+ Clock,
+ KeyRound,
+ LogOut
 } from 'lucide-react';
 
 export const PrivacySettings: React.FC = () => {
  const { t } = useTranslation();
+ // Settings render twice (mobile + desktop trees), so element ids must be unique per instance
+ const uid = useId();
  const { settings, updateSettings } = useSettings();
  const { logout } = useAuth();
  const navigate = useNavigate();
@@ -36,6 +40,13 @@ export const PrivacySettings: React.FC = () => {
  // Disable Lock state
  const [disablePassword, setDisablePassword] = useState('');
  const [showDisableModal, setShowDisableModal] = useState(false);
+
+ // Password & sessions state
+ const [currentPassword, setCurrentPassword] = useState('');
+ const [newPassword, setNewPassword] = useState('');
+ const [confirmNewPassword, setConfirmNewPassword] = useState('');
+ const [isChangingPassword, setIsChangingPassword] = useState(false);
+ const [isSigningOutAll, setIsSigningOutAll] = useState(false);
 
  // Export Data state
  const [isExporting, setIsExporting] = useState(false);
@@ -55,11 +66,16 @@ export const PrivacySettings: React.FC = () => {
  toast.error('PIN confirmation does not match.');
  return;
  }
+ if (!accountPassword) {
+ toast.error(t('settings.pinNeedsPassword'));
+ return;
+ }
 
  setIsSubmittingPin(true);
  try {
- await AuthService.setupAppLock(pin, accountPassword || undefined, settings.appLockTimeoutMinutes || 5);
- updateSettings({ appLockEnabled: true });
+ await AuthService.setupAppLock(pin, accountPassword, settings.appLockTimeoutMinutes || 5);
+ // appLockEnabled is server-managed (not a PUT /settings field): re-sync from the server
+ await AuthService.refreshSettingsFromServer();
  // Store local hashed flag so lock screen knows
  sessionStorage.setItem(UNLOCKED_KEY, 'true');
  toast.success('App Lock PIN has been enabled.');
@@ -79,7 +95,7 @@ export const PrivacySettings: React.FC = () => {
  e.preventDefault();
  try {
  await AuthService.disableAppLock(disablePassword || undefined);
- updateSettings({ appLockEnabled: false });
+ await AuthService.refreshSettingsFromServer();
  sessionStorage.removeItem(UNLOCKED_KEY);
  toast.info('App lock has been disabled.');
  setShowDisableModal(false);
@@ -87,6 +103,44 @@ export const PrivacySettings: React.FC = () => {
  } catch (err: unknown) {
  const msg = err instanceof Error ? err.message : 'Failed to disable lock';
  toast.error(msg);
+ }
+ };
+
+ const handleChangePassword = async (e: React.FormEvent) => {
+ e.preventDefault();
+ if (newPassword.length < 8 || newPassword.length > 72 || !/[a-zA-Z]/.test(newPassword) || !/\d/.test(newPassword)) {
+ toast.error(t('settings.passwordRules'));
+ return;
+ }
+ if (newPassword !== confirmNewPassword) {
+ toast.error(t('settings.passwordsDoNotMatch'));
+ return;
+ }
+ setIsChangingPassword(true);
+ try {
+ await AuthService.changePassword(currentPassword, newPassword);
+ toast.success(t('settings.passwordChanged'));
+ setCurrentPassword('');
+ setNewPassword('');
+ setConfirmNewPassword('');
+ } catch (err: unknown) {
+ const msg = err instanceof Error ? err.message : 'Could not change password';
+ toast.error(msg);
+ } finally {
+ setIsChangingPassword(false);
+ }
+ };
+
+ const handleSignOutAll = async () => {
+ setIsSigningOutAll(true);
+ try {
+ await AuthService.logoutAllDevices();
+ logout();
+ navigate('/');
+ } catch (err: unknown) {
+ const msg = err instanceof Error ? err.message : 'Could not sign out of all devices';
+ toast.error(msg);
+ setIsSigningOutAll(false);
  }
  };
 
@@ -168,12 +222,12 @@ export const PrivacySettings: React.FC = () => {
  <div className="pt-3 border-t border-border flex items-center justify-between">
  <div className="flex items-center gap-2">
  <Clock className="w-4 h-4 text-muted" />
- <label htmlFor="autolock-timeout" className="text-xs font-medium text-text ">
+ <label htmlFor={`${uid}-autolock-timeout`} className="text-xs font-medium text-text ">
  {t('settings.autoLockTimeout')}
  </label>
  </div>
  <select
- id="autolock-timeout"
+ id={`${uid}-autolock-timeout`}
  value={settings.appLockTimeoutMinutes || 5}
  onChange={(e) => {
  const val = Number(e.target.value);
@@ -199,11 +253,11 @@ export const PrivacySettings: React.FC = () => {
 
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
  <div>
- <label htmlFor="setup-pin" className="block text-xs text-muted mb-1">
+ <label htmlFor={`${uid}-setup-pin`} className="block text-xs text-muted mb-1">
  {t('settings.newPin')}
  </label>
  <input
- id="setup-pin"
+ id={`${uid}-setup-pin`}
  type="password"
  maxLength={6}
  value={pin}
@@ -215,11 +269,11 @@ export const PrivacySettings: React.FC = () => {
  </div>
 
  <div>
- <label htmlFor="confirm-pin" className="block text-xs text-muted mb-1">
+ <label htmlFor={`${uid}-confirm-pin`} className="block text-xs text-muted mb-1">
  {t('settings.confirmPin')}
  </label>
  <input
- id="confirm-pin"
+ id={`${uid}-confirm-pin`}
  type="password"
  maxLength={6}
  value={confirmPin}
@@ -229,6 +283,22 @@ export const PrivacySettings: React.FC = () => {
  required
  />
  </div>
+ </div>
+
+ <div>
+ <label htmlFor={`${uid}-setup-account-password`} className="block text-xs text-muted mb-1">
+ {t('settings.enterPasswordConfirm')}
+ </label>
+ <input
+ id={`${uid}-setup-account-password`}
+ type="password"
+ autoComplete="current-password"
+ value={accountPassword}
+ onChange={(e) => setAccountPassword(e.target.value)}
+ placeholder={t('settings.enterPasswordPlaceholder')}
+ className="w-full px-3 py-2 bg-surface border border-border rounded-xl text-xs text-text focus:ring-2 focus:ring-border outline-none"
+ required
+ />
  </div>
 
  <div className="flex items-center justify-end gap-2 pt-2">
@@ -288,7 +358,90 @@ export const PrivacySettings: React.FC = () => {
  </div>
  </Card>
 
- {/* 2. Data Portability & Complete Backup */}
+ {/* 2. Password & active sessions */}
+ <Card className="p-6 md:p-8 border-border space-y-5">
+ <div className="flex items-center gap-3 pb-4 border-b border-border ">
+ <div className="w-10 h-10 rounded-xl bg-accent-tint text-text flex items-center justify-center">
+ <KeyRound className="h-5 w-5" />
+ </div>
+ <div>
+ <h2 className="text-xl font-serif font-bold text-text ">{t('settings.passwordSessionsTitle')}</h2>
+ <p className="text-xs text-muted">{t('settings.passwordSessionsDesc')}</p>
+ </div>
+ </div>
+
+ <form onSubmit={handleChangePassword} className="space-y-3">
+ <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+ <div>
+ <label htmlFor={`${uid}-current-password`} className="block text-xs text-muted mb-1">
+ {t('settings.currentPassword')}
+ </label>
+ <input
+ id={`${uid}-current-password`}
+ type="password"
+ autoComplete="current-password"
+ value={currentPassword}
+ onChange={(e) => setCurrentPassword(e.target.value)}
+ className="w-full px-3 py-2 bg-surface border border-border rounded-xl text-xs text-text focus:ring-2 focus:ring-border outline-none"
+ required
+ />
+ </div>
+ <div>
+ <label htmlFor={`${uid}-new-password`} className="block text-xs text-muted mb-1">
+ {t('settings.newPassword')}
+ </label>
+ <input
+ id={`${uid}-new-password`}
+ type="password"
+ autoComplete="new-password"
+ value={newPassword}
+ onChange={(e) => setNewPassword(e.target.value)}
+ className="w-full px-3 py-2 bg-surface border border-border rounded-xl text-xs text-text focus:ring-2 focus:ring-border outline-none"
+ required
+ />
+ </div>
+ <div>
+ <label htmlFor={`${uid}-confirm-new-password`} className="block text-xs text-muted mb-1">
+ {t('settings.confirmNewPassword')}
+ </label>
+ <input
+ id={`${uid}-confirm-new-password`}
+ type="password"
+ autoComplete="new-password"
+ value={confirmNewPassword}
+ onChange={(e) => setConfirmNewPassword(e.target.value)}
+ className="w-full px-3 py-2 bg-surface border border-border rounded-xl text-xs text-text focus:ring-2 focus:ring-border outline-none"
+ required
+ />
+ </div>
+ </div>
+ <p className="text-[11px] text-muted">{t('settings.passwordRules')}</p>
+ <div className="flex justify-end">
+ <Button type="submit" variant="primary" size="sm" icon={KeyRound} loading={isChangingPassword}>
+ {t('settings.changePassword')}
+ </Button>
+ </div>
+ </form>
+
+ <div className="pt-4 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+ <div>
+ <p className="text-sm font-semibold text-text ">{t('settings.signOutAllTitle')}</p>
+ <p className="text-xs text-muted ">{t('settings.signOutAllDesc')}</p>
+ </div>
+ <Button
+ variant="outline"
+ size="sm"
+ icon={LogOut}
+ loading={isSigningOutAll}
+ onClick={handleSignOutAll}
+ className="shrink-0 self-start sm:self-center"
+ >
+ {t('settings.signOutAll')}
+ </Button>
+ </div>
+ </Card>
+
+ {/* 3. Data Portability & Complete Backup */}
  <Card className="p-6 md:p-8 border-border space-y-4">
  <div className="flex items-center gap-3 pb-4 border-b border-border ">
  <div className="w-10 h-10 rounded-xl bg-accent-tint text-text flex items-center justify-center">
@@ -323,7 +476,7 @@ export const PrivacySettings: React.FC = () => {
  </div>
  </Card>
 
- {/* 3. Encryption & Transparency Notice */}
+ {/* 4. Encryption & Transparency Notice */}
  <Card className="p-6 border-border bg-accent-tint space-y-3">
  <div className="flex items-center justify-between">
  <div className="flex items-center gap-2 text-xs font-bold text-text uppercase tracking-wider">
@@ -390,11 +543,11 @@ export const PrivacySettings: React.FC = () => {
  </p>
 
  <div>
- <label htmlFor="confirm-del-pw" className="block text-xs font-semibold text-muted mb-1">
+ <label htmlFor={`${uid}-confirm-del-pw`} className="block text-xs font-semibold text-muted mb-1">
  {t('settings.enterPasswordConfirm')}
  </label>
  <input
- id="confirm-del-pw"
+ id={`${uid}-confirm-del-pw`}
  type="password"
  placeholder={t('settings.enterPasswordPlaceholder')}
  value={deletePassword}

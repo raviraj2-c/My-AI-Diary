@@ -5,6 +5,7 @@ const llmClient = require('../services/llmClient');
 const { sanitizeContent, stripAllTags } = require('../utils/sanitize');
 const { checkRisk } = require('../utils/riskCheck');
 const { startOfDay, endOfDay } = require('../utils/dates');
+const { isFreeTierDiaryAIBlocked } = require('../config/ai');
 
 function evenlySample(arr, maxCount) {
   if (arr.length <= maxCount) return arr;
@@ -492,6 +493,9 @@ const updateStorybook = async (req, res, next) => {
 const reflectOnEntry = async (req, res, next) => {
   try {
     const { content, mood, entryId } = req.body;
+    if ((content != null && typeof content !== 'string') || (mood != null && typeof mood !== 'string')) {
+      return res.status(400).json({ success: false, message: 'Content and mood must be text' });
+    }
     let entryContent = content;
     let entryMood = mood;
 
@@ -777,6 +781,16 @@ const deleteThoughtRecord = async (req, res, next) => {
 const askDiaryController = async (req, res, next) => {
   try {
     const { question, startDate, endDate, mood } = req.body;
+
+    // Gate 0: same production free-tier privacy guard as the other diary AI routes (requireAI).
+    // Ask-My-Diary sends retrieved entries to the model, so it must never bypass it.
+    if (isFreeTierDiaryAIBlocked()) {
+      return res.status(403).json({
+        success: false,
+        code: 'FREE_TIER_DIARY_AI_DISABLED',
+        message: 'Diary AI features are disabled on the free Gemini tier in production because submitted content may be used by Google. Enable billing and set GEMINI_TIER=paid, or set ALLOW_FREE_TIER_DIARY_AI=true for non-personal demos.'
+      });
+    }
 
     // Gate 1: Require BOTH allowAIFeatures and allowDiaryAI (else 403 DIARY_AI_DISABLED)
     if (!req.user || !req.user.allowAIFeatures || !req.user.allowDiaryAI) {

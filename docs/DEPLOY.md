@@ -76,8 +76,8 @@ Render's free tier spins down idle web services after 15 minutes of inactivity. 
 Run through this test sequence immediately after deploying to production:
 
 - [ ] **Step 1: `/api/health` Probe**  
-  Open `https://your-server.onrender.com/api/health` in your browser. Verify it returns status 200 with JSON:  
-  `{ "status": "ok", "service": "minddiary-server", "database": "connected" }`.
+  Open `https://your-server.onrender.com/api/health` in your browser. Verify it returns status 200 with JSON that includes  
+  `"status": "ok"`, `"database": "connected"` and the expected `aiConfigured` / `geminiTier` values.
 - [ ] **Step 2: Sign Up (Registration Flow)**  
   Register a new test account from the signup screen. Confirm instant validation, password length checks, smooth redirect to Dashboard, and JWT token persistence.
 - [ ] **Step 3: Password-Reset Email**  
@@ -124,3 +124,34 @@ To seed the 30-day presentation profile on your production MongoDB Atlas cluster
 MONGODB_URI="mongodb+srv://..." DEMO_PASSWORD="YourSecurePassword123!" node server/scripts/seedDemo.js
 ```
 This populates 30 days of check-ins, habits, CBT thoughts, student exams, and reflections ready for demonstration.
+
+---
+
+## Production-Readiness Audit (December 2026): Remaining External Requirements
+
+The December 2026 audit fixed the code-level issues it found (see the pull request "Production-readiness audit" for the full list).
+The items below **cannot be fixed in code** and must be done by whoever deploys and operates MindDiary.
+
+### Must do before real users
+1. **Set every required server variable** from section 1A. In production the server refuses to start without `MONGODB_URI`, a 32+ character `JWT_SECRET`, a non-sample 64-hex `ENCRYPTION_KEY`, and `FRONTEND_URL`/`CORS_ORIGIN`.
+2. **Configure Cloudinary.** Without it, uploads fall back to the server's local `server/uploads/` folder, which is (a) wiped on every Render redeploy/restart and (b) served publicly at `/uploads/...` with unguessable names but no auth. Use the local fallback only for development.
+3. **Configure SMTP** (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`). Without it, password-reset links are only printed to the server log and users cannot recover their accounts.
+4. **Set `VITE_API_URL`** on the frontend host when the frontend and API are on different origins (e.g. Vercel + Render). If it is unset, production builds now call the same origin (`/api`), which only works when `server/app.js` serves `frontend/dist`.
+5. **Verify every helpline number** in `frontend/src/data/helplines.ts` against the official source and set `lastVerified` (tracked as BUG-001; the UI currently shows "Please verify this number"). This is a safety-critical content task that needs a human.
+6. **Clinical review of the Hindi PHQ-9 / GAD-7 wording** in `frontend/src/data/questionnaires.ts`. The app shows a "needs clinical review" notice to Hindi users until this is done.
+7. **Gemini data policy:** keep `GEMINI_TIER=free` + `ALLOW_FREE_TIER_DIARY_AI=false` unless the Google Cloud project has billing enabled. In that state all diary-reading AI features (including Ask My Diary) return `403 FREE_TIER_DIARY_AI_DISABLED` in production by design.
+8. **CORS allow-list:** `server/app.js` always allows `https://ai-diary-iota.vercel.app` and `http://localhost:5173` in addition to `FRONTEND_URL`/`CORS_ORIGIN`. Remove those literals if this deployment should not accept them.
+
+### Recommended
+- Back up `ENCRYPTION_KEY` separately from database backups (see the caution in section 1).
+- Add an uptime monitor on `/api/health` (cold starts on Render free tier take 30–50 s).
+- Run the browser end-to-end suite against the deployed site:
+  `cd frontend && npx playwright install chromium && E2E_BASE_URL=https://your-app.vercel.app npm run test:e2e`
+  (or set `PW_CHROMIUM_PATH` to an installed Chrome instead of `playwright install`).
+- Keep `npm audit` clean. At the time of the audit the only remaining advisory was a moderate one in Jest's dev-only `glob` dependency (not shipped to production).
+
+### Known limitations (unchanged by design)
+- The JWT is stored in `localStorage`, so an XSS bug would expose it. All rich text is sanitised on both client (DOMPurify) and server (sanitize-html) to mitigate this.
+- Encryption keys are server-managed, not zero-knowledge (see `docs/KNOWN_ISSUES.md`).
+- `POST /api/auth/register` reveals whether an email is registered (documented trade-off, rate limited).
+

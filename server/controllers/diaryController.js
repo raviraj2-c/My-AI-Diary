@@ -13,7 +13,6 @@ const {
 } = require('../config/cloudinary');
 const { checkRisk } = require('../utils/riskCheck');
 const {
-  SANITIZE_CONTENT_OPTIONS,
   sanitizeContent,
   stripAllTags
 } = require('../utils/sanitize');

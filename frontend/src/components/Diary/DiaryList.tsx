@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Image as ImageIcon, ChevronDown } from 'lucide-react';
 import { DiaryEntry as DiaryEntryType } from '../../types';
 import { getMoodMeta } from '../../utils/moods';
+import { stripHtml } from '../../utils/sanitize';
 import { DiaryEntry } from './DiaryEntry';
 import { EmptyState } from '../ui';
 import { Button } from '../ui';
@@ -48,7 +49,7 @@ export const DiaryList: React.FC<DiaryListProps> = ({
  const moodMeta = getMoodMeta(entry.mood);
  const entryDate = new Date(entry.entryDate || entry.date || Date.now());
  const hasMedia = (entry.media?.length || 0) > 0 || (entry.images?.length || 0) > 0;
- const plainPreview = (entry.content || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+ const plainPreview = stripHtml(entry.content || '');
 
  return (
  <div key={entry.id} className="space-y-2">

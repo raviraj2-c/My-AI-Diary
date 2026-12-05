@@ -1,4 +1,3 @@
-const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const { app, request, createUser, authHeader, createEntry, mockLLM } = require('./helpers/testHelpers');
 

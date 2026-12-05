@@ -203,6 +203,8 @@ export const StudentPage: React.FC = () => {
  <button
  type="button"
  onClick={() => handleToggleWin(idx)}
+ aria-pressed={win.completed}
+ aria-label={win.text || t('student.taskPlaceholder')}
  className={`w-6 h-6 rounded-lg border flex items-center justify-center transition-all ${
  win.completed
  ? 'bg-accent border-text text-on-accent'

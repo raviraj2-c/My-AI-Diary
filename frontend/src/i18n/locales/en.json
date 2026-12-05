@@ -297,7 +297,8 @@
     "requestReceivedDesc": "If an account exists for that email, we sent a password reset link. Please check your inbox and spam folder.",
     "resetPasswordSubtitle": "Enter your email to receive a password reset link",
     "ageConfirmLabel": "I confirm that I am 18 years or older",
-    "ageConfirmRequired": "Please confirm that you are 18 years or older to create an account"
+    "ageConfirmRequired": "Please confirm that you are 18 years or older to create an account",
+    "passwordUpdatedTitle": "Password Updated"
   },
   "settings": {
     "title": "Settings & Privacy",
@@ -419,7 +420,20 @@
     "rowAccount": "Account",
     "rowAccountDesc": "App lock, export, and account",
     "language": "Switch language",
-    "toggleTheme": "Toggle theme"
+    "toggleTheme": "Toggle theme",
+    "pinNeedsPassword": "Enter your account password to set up the PIN.",
+    "passwordSessionsTitle": "Password & Sessions",
+    "passwordSessionsDesc": "Change your password or sign out everywhere",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmNewPassword": "Confirm new password",
+    "passwordRules": "8–72 characters, with at least one letter and one number.",
+    "passwordsDoNotMatch": "The new passwords do not match.",
+    "passwordChanged": "Password changed. Other devices have been signed out.",
+    "changePassword": "Change Password",
+    "signOutAllTitle": "Sign out of all devices",
+    "signOutAllDesc": "Ends every active session, including this one.",
+    "signOutAll": "Sign Out Everywhere"
   },
   "privacy": {
     "title": "Privacy & Data",

@@ -127,7 +127,8 @@ function AppContent() {
  <Route path="/privacy" element={<PrivacyPage />} />
  <Route path="/shared/:token" element={<CounselorReportView />} />
  <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
- <Route path="/dev/ui" element={<DevUiPage />} />
+ {/* Internal UI kit preview: development builds only, never shipped as a public route */}
+ {import.meta.env.DEV && <Route path="/dev/ui" element={<DevUiPage />} />}
 
  {/* Conditional routes based on authentication */}
  {!isAuthenticated ? (
@@ -183,7 +184,7 @@ function AppContent() {
  );
 }
 
-export function createAppQueryClient() {
+function createAppQueryClient() {
  return new QueryClient({
  defaultOptions: {
  queries: {

@@ -23,6 +23,22 @@ export class AuthService {
  return null;
  }
 
+ /**
+ * Updates the cached user (keeping the token) so a page reload starts from the
+ * latest server state instead of the snapshot taken at login.
+ */
+ private static updateCachedUser(update: (user: User) => User): void {
+ const authData = localStorage.getItem(AUTH_KEY);
+ if (!authData) return;
+ try {
+ const parsed = JSON.parse(authData);
+ if (!parsed?.token || !parsed?.user) return;
+ localStorage.setItem(AUTH_KEY, JSON.stringify({ ...parsed, user: update(parsed.user) }));
+ } catch {
+ // Corrupt cache is handled by getCurrentUser()
+ }
+ }
+
  static async login(email: string, password: string): Promise<User> {
  try {
  const data = await apiRequest(API_CONFIG.ENDPOINTS.AUTH.LOGIN, {
@@ -92,7 +108,7 @@ export class AuthService {
  static async confirmResetPassword(token: string, newPassword: string): Promise<void> {
  const data = await apiRequest(API_CONFIG.ENDPOINTS.AUTH.RESET_PASSWORD, {
  method: 'POST',
- body: JSON.stringify({ token, newPassword })
+ body: JSON.stringify({ token, password: newPassword })
  });
  if (!data.success) {
  throw new Error(data.message || 'Password reset failed');
@@ -122,7 +138,9 @@ export class AuthService {
  throw new Error(data.message || 'Settings update failed');
  }
 
- return data.settings;
+ const saved = data.settings as UserSettings;
+ AuthService.updateCachedUser((user) => ({ ...user, settings: { ...user.settings, ...saved } }));
+ return saved;
  } catch (error) {
  console.error('Settings update error:', error);
  throw error;
@@ -137,7 +155,9 @@ export class AuthService {
  throw new Error(data.message || 'Failed to get user data');
  }
 
- return data.user;
+ const freshUser = data.user as User;
+ AuthService.updateCachedUser(() => freshUser);
+ return freshUser;
  } catch (error) {
  console.error('Get current user error:', error);
  throw error;
@@ -196,6 +216,52 @@ export class AuthService {
  URL.revokeObjectURL(url);
  }
 
+ /**
+ * Re-reads the user from the server and pushes the fresh settings to every
+ * useSettings() instance (used after server-only changes such as App Lock).
+ */
+ static async refreshSettingsFromServer(): Promise<void> {
+ const user = await AuthService.getCurrentUserFromAPI();
+ if (user.settings) {
+ window.dispatchEvent(
+ new CustomEvent('minddiary_sync_server_settings', {
+ detail: { settings: user.settings, userId: user.id }
+ })
+ );
+ }
+ }
+
+ static async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+ const data = await apiRequest<{ success: boolean; message?: string; token?: string }>(
+ API_CONFIG.ENDPOINTS.AUTH.CHANGE_PASSWORD,
+ {
+ method: 'POST',
+ body: JSON.stringify({ currentPassword, newPassword })
+ }
+ );
+ if (!data.success || !data.token) {
+ throw new Error(data.message || 'Failed to change password');
+ }
+ // Other sessions are revoked server-side; keep this one signed in with the new token
+ const authData = localStorage.getItem(AUTH_KEY);
+ if (authData) {
+ try {
+ const parsed = JSON.parse(authData);
+ localStorage.setItem(AUTH_KEY, JSON.stringify({ ...parsed, token: data.token }));
+ } catch {
+ // ignore corrupt cache
+ }
+ }
+ }
+
+ static async logoutAllDevices(): Promise<void> {
+ const data = await apiRequest(API_CONFIG.ENDPOINTS.AUTH.LOGOUT_ALL, { method: 'POST' });
+ if (!data.success) {
+ throw new Error(data.message || 'Failed to sign out of all devices');
+ }
+ this.logout();
+ }
+
  static async deleteAccount(password: string): Promise<void> {
  const data = await apiRequest(API_CONFIG.ENDPOINTS.AUTH.DELETE_ACCOUNT, {
  method: 'POST',
@@ -204,6 +270,7 @@ export class AuthService {
  if (!data.success) {
  throw new Error(data.message || 'Failed to delete account');
  }
- this.logout();
+ // Permanent deletion: also purge local drafts and flags, not just the session
+ clearAppStorage({ preserveDrafts: false });
  }
 }

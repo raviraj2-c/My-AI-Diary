@@ -1,6 +1,7 @@
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
+const mongoose = require('mongoose');
 const app = require('./app');
 const connectDB = require('./config/database');
 
@@ -24,10 +25,13 @@ if (require.main === module && process.env.NODE_ENV !== 'test') {
 // Graceful Shutdown
 const gracefulShutdown = (signal) => {
   console.log(`${signal} received, shutting down gracefully`);
+  const closeDb = () => mongoose.connection.close(false).catch(() => {}).finally(() => process.exit(0));
   if (server) {
-    server.close(() => process.exit(0));
+    server.close(closeDb);
+    // Force-exit if open connections keep the server from closing in time
+    setTimeout(() => process.exit(0), 10000).unref();
   } else {
-    process.exit(0);
+    closeDb();
   }
 };
 process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));

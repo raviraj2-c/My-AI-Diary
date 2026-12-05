@@ -5,7 +5,6 @@ import { DiaryEntry as DiaryEntryType, AIReflection } from '../../types';
 import { Calendar, Tag, Edit, Trash2, Clock, Image as ImageIcon, Film, FileAudio, Sparkles, Loader2, RotateCcw } from 'lucide-react';
 import { stripHtml } from '../../utils/sanitize';
 import { getMoodMeta } from '../../utils/moods';
-import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Badge } from '../common/Badge';
 import { AIService } from '../../services/aiService';
 import { SafetyBanner } from '../Wellness/SafetyBanner';
@@ -20,7 +19,6 @@ interface DiaryEntryProps {
 export const DiaryEntry: React.FC<DiaryEntryProps> = ({ entry, onEdit, onDelete }) => {
  const { t, i18n } = useTranslation();
  const { settings } = useSettings();
- const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
  const [reflection, setReflection] = useState<AIReflection | null>(null);
  const [isReflecting, setIsReflecting] = useState(false);
  const [reflectionError, setReflectionError] = useState<string | null>(null);
@@ -149,7 +147,7 @@ export const DiaryEntry: React.FC<DiaryEntryProps> = ({ entry, onEdit, onDelete 
  </button>
  <button
  type="button"
- onClick={() => setDeleteConfirmOpen(true)}
+ onClick={() => onDelete(entry.id)}
  aria-label={`Delete ${entry.title}`}
  className="p-2 text-muted hover:text-danger hover:bg-accent-tint rounded-xl transition-colors"
  >
@@ -329,21 +327,6 @@ export const DiaryEntry: React.FC<DiaryEntryProps> = ({ entry, onEdit, onDelete 
  )}
  </div>
  </article>
-
- {/* Confirmation Dialog to replace window.confirm */}
- <ConfirmDialog
- isOpen={deleteConfirmOpen}
- onClose={() => setDeleteConfirmOpen(false)}
- onConfirm={() => {
- setDeleteConfirmOpen(false);
- onDelete(entry.id);
- }}
- title={t('write.deleteEntryConfirm', 'Delete this entry?')}
- message={t('write.deleteEntryWarning', 'This will permanently delete this diary entry and its attached media from Cloudinary. This action cannot be undone.')}
- confirmLabel={t('common.delete', 'Delete Entry')}
- cancelLabel={t('common.cancel', 'Cancel')}
- variant="danger"
- />
  </>
  );
 };

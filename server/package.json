@@ -27,10 +27,12 @@
     "morgan": "^1.10.0",
     "multer": "^2.5.0",
     "nodemailer": "^10.6.0",
-    "sanitize-html": "2.13.1",
+    "sanitize-html": "^2.18.2",
     "validator": "^13.11.0"
   },
   "devDependencies": {
+    "@babel/plugin-transform-export-namespace-from": "^7.29.17",
+    "@babel/plugin-transform-modules-commonjs": "^7.29.17",
     "@eslint/js": "^10.0.1",
     "eslint": "^10.15.0",
     "globals": "^17.14.0",

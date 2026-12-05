@@ -5,9 +5,9 @@
 | Bug ID | Test ID | Location | Summary |
 |---|---|---|---|
 | **BUG-001** | `FE-DATA-001` | `frontend/src/data/helplines.ts` | Helpline entries have `lastVerified: null` (stale/unverified release blocker per §11.10). |
-| **BUG-002** | `BE-AUTH-001b` | `server/controllers/authController.js` | `POST /api/auth/register` trims `name` but does not strip HTML tags (e.g. `<b>Aarav</b>` is persisted with tags). |
-| **BUG-003** | `BE-WELL-003b` | `server/controllers/wellnessController.js` / `models.js` | `PUT /api/wellness/coping-plan` (`findOneAndUpdate`) stores `warningSigns` array elements unencrypted in raw MongoDB instead of `enc:v1:`/`enc:v2:`. |
-| **BUG-004** | `BE-UNIT-RISK-001b` | `server/utils/riskCheck.js` | Known held-out Hindi miss: `"मैं अपनी जान देना चाहता हूँ"` classifies as `none` instead of `high`. |
+| ~~BUG-002~~ | `BE-AUTH-001b` | `server/controllers/authController.js` | **Fixed (Dec 2026):** register now strips HTML tags from `name`. |
+| ~~BUG-003~~ | `BE-WELL-003b` | `server/tests/api/wellness.full.test.js` | **Not a code bug (Dec 2026):** each coping-plan list is stored as one `enc:v2:` string; the test indexed into that string. Test corrected. |
+| ~~BUG-004~~ | `BE-UNIT-RISK-001b` | `server/data/riskKeywords.js` | **Fixed (Dec 2026):** `अपनी जान देना` / `apni jaan dena` phrasing is now classified `high`. |
 
 ## Verified §11 Doc-vs-Code Discrepancies
 

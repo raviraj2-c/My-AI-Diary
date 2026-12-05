@@ -77,7 +77,7 @@ export const ResetPasswordPage: React.FC = () => {
  {success ? (
  <div className="text-center py-6 space-y-3">
  <CheckCircle className="w-12 h-12 text-text mx-auto" />
- <h3 className="font-semibold text-foreground text-base">{t('auth.resetSuccessTitle')}</h3>
+ <h3 className="font-semibold text-foreground text-base">{t('auth.passwordUpdatedTitle')}</h3>
  <p className="text-xs text-muted-foreground">
  {t('auth.redirectingNotice')}
  </p>
