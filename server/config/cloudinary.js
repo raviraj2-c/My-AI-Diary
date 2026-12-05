@@ -48,7 +48,7 @@ async function deleteCloudinaryFolder(folderPrefix) {
         if (typeof cloudinary.api?.delete_folder === 'function') {
           await cloudinary.api.delete_folder(prefix.replace(/\/$/, ''));
         }
-      } catch (err) {
+      } catch {
         // Ignore unmocked live Cloudinary network error with dummy test credentials
       }
     }

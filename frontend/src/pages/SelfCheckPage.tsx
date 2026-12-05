@@ -22,6 +22,8 @@ const SelfCheckChart = React.lazy(() => import('../components/Wellness/SelfCheck
 
 export const SelfCheckPage: React.FC = () => {
  const { t, i18n } = useTranslation();
+ // The English PHQ-9/GAD-7 wording is the validated original; only translations need the review notice
+ const isTranslated = !(i18n.language || 'en').startsWith('en');
  const navigate = useNavigate();
  const toast = useToast();
  const { settings } = useSettings();
@@ -168,9 +170,11 @@ export const SelfCheckPage: React.FC = () => {
  <p className="text-xs sm:text-sm text-muted font-serif max-w-lg mx-auto leading-relaxed">
  {t('selfcheck.subtitle', 'Standard, scientifically validated screening tools to help you identify how your mind and body are holding up.')}
  </p>
+ {isTranslated && (
  <div className="p-2.5 rounded-xl bg-accent-tint border border-border text-[11px] text-text max-w-lg mx-auto">
  {t('selfcheck.clinicalReviewNote', 'Clinical Notice: Translated text is for reflection and needs clinical review.')}
  </div>
+ )}
  </div>
  )}
 
@@ -284,10 +288,12 @@ export const SelfCheckPage: React.FC = () => {
  {/* TODO: Replace with clinically validated Hindi version of PHQ-9 and GAD-7 */}
  {isInProgress && (
  <Card className="p-6 sm:p-10 border-border space-y-6">
- {/* Clinical Review Notice Banner */}
+ {/* Clinical Review Notice Banner (only for the not-yet-validated translation) */}
+ {isTranslated && (
  <div className="p-2.5 rounded-xl bg-accent-tint border border-border text-[11px] text-text ">
  {t('selfcheck.clinicalReviewNote', 'Clinical Notice: Translated text is for reflection and needs clinical review.')}
  </div>
+ )}
 
  {/* Progress Header */}
  <div className="space-y-2">
@@ -390,9 +396,11 @@ export const SelfCheckPage: React.FC = () => {
  <p className="font-bold">
  {t('selfcheck.clinicalNote', 'This is a screening, not a diagnosis. Please talk to a doctor or counselor.')}
  </p>
+ {isTranslated && (
  <p className="text-[11px] leading-relaxed text-text ">
  {t('selfcheck.clinicalReviewNote', 'Clinical Notice: Translated text is for reflection and needs clinical review.')}
  </p>
+ )}
  </div>
  </div>
 

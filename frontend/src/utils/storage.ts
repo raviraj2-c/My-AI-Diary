@@ -95,6 +95,12 @@ export function clearAppStorage(options: { preserveDrafts?: boolean } = { preser
  continue;
  }
 
+ // Keep the "onboarding done" flag (holds no personal data) so the welcome tour
+ // doesn't reappear on every login; it is purged on account deletion.
+ if (preserveDrafts && key.startsWith('minddiary_onboarded_')) {
+ continue;
+ }
+
  // Remove all user keys with 'minddiary:' or legacy prefixes
  // Never remove public keys starting with 'minddiary-public:'
  if (

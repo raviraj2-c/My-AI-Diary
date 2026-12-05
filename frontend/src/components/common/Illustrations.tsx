@@ -5,8 +5,8 @@ export const AuthSanctuaryIllustration: React.FC<{ className?: string }> = ({ cl
   const { t } = useTranslation();
   return (
     <div className={`overflow-hidden rounded-2xl border border-border shadow-soft ${className}`}>
-      <img
-        src="/images/auth-sanctuary.jpg"
+      <img decoding="async"
+        src="/images/auth-sanctuary.webp"
         alt={t('auth.heroTitle', 'A quiet, private room for your mind.')}
         className="w-full h-52 sm:h-64 object-cover"
       />
@@ -20,14 +20,14 @@ export const OnboardingStepIllustration: React.FC<{ step: 1 | 2 | 3; className?:
 }) => {
   const { t } = useTranslation();
   const map = {
-    1: { src: '/images/onboarding-privacy.jpg', alt: t('onboarding.step1Title', 'Private by design') },
+    1: { src: '/images/onboarding-privacy.webp', alt: t('onboarding.step1Title', 'Private by design') },
     2: { src: '/images/home-day.webp', alt: t('onboarding.step2Title', 'Optional AI support') },
     3: { src: '/images/home-sunrise.webp', alt: t('onboarding.step3Title', 'Ready to begin') },
   }[step];
 
   return (
     <div className={`overflow-hidden rounded-2xl border border-border shadow-soft ${className}`}>
-      <img src={map.src} alt={map.alt} className="w-full h-36 object-cover" />
+      <img decoding="async" src={map.src} alt={map.alt} className="w-full h-36 object-cover" />
     </div>
   );
 };
@@ -36,8 +36,8 @@ export const EmptyJournalIllustration: React.FC<{ className?: string }> = ({ cla
   const { t } = useTranslation();
   return (
     <div className={`overflow-hidden rounded-2xl border border-border shadow-soft ${className}`}>
-      <img
-        src="/images/empty-journal.jpg"
+      <img decoding="async"
+        src="/images/empty-journal.webp"
         alt={t('journal.noEntries', 'No entries yet')}
         className="w-full h-32 object-cover"
       />
@@ -49,8 +49,8 @@ export const ErrorIllustration: React.FC<{ className?: string }> = ({ className 
   const { t } = useTranslation();
   return (
     <div className={`overflow-hidden rounded-2xl border border-border shadow-soft ${className}`}>
-      <img
-        src="/images/error-calm.jpg"
+      <img decoding="async"
+        src="/images/error-calm.webp"
         alt={t('common.error', 'Something went wrong')}
         className="w-full h-32 object-cover"
       />
@@ -72,7 +72,7 @@ export const HomeGreetingArt: React.FC<{ period: 'morning' | 'afternoon' | 'even
 
   return (
     <div className={`overflow-hidden rounded-2xl border border-border shadow-soft ${className}`}>
-      <img
+      <img decoding="async"
         src={src}
         alt={t('nav.home', 'Home')}
         className="w-full h-full object-cover"

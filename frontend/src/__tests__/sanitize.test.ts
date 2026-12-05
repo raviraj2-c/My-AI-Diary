@@ -37,4 +37,13 @@ describe('Frontend sanitize utilities', () => {
     const text = stripHtml(html);
     expect(text.trim()).toBe('Hello World!');
   });
+
+  it('stripHtml decodes entities so previews show "&" and "<", not "&amp;" / "&lt;"', () => {
+    const html = '<p>Tom &amp; Jerry &lt;3 &lt;script&gt;x&lt;/script&gt;</p>';
+    expect(stripHtml(html)).toBe('Tom & Jerry <3 <script>x</script>');
+  });
+
+  it('stripHtml keeps a space between paragraphs and line breaks', () => {
+    expect(stripHtml('<p>first</p><p>second</p>line<br>break')).toBe('first second line break');
+  });
 });

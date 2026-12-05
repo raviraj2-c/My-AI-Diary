@@ -15,12 +15,14 @@ export const sanitizeHtml = (html: string): string => {
 
 export const stripHtml = (html: string): string => {
  if (!html) return '';
- const clean = DOMPurify.sanitize(html, { ALLOWED_TAGS: [] });
+ // Keep a space between block-level elements so "<p>a</p><p>b</p>" becomes "a b", not "ab".
+ const spaced = html.replace(/<\/(p|div|li|h[1-6]|blockquote)>|<br\s*\/?>/gi, '$& ');
+ const clean = DOMPurify.sanitize(spaced, { ALLOWED_TAGS: [] });
  // In browser, decode entities if needed
  if (typeof document !== 'undefined') {
  const tmp = document.createElement('div');
  tmp.innerHTML = clean;
- return tmp.textContent || tmp.innerText || '';
+ return (tmp.textContent || tmp.innerText || '').replace(/\s+/g, ' ').trim();
  }
- return clean.replace(/<[^>]*>/g, '');
+ return clean.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 };

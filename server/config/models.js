@@ -165,6 +165,8 @@ userSchema.pre('save', async function (next) {
 });
 
 userSchema.methods.matchPassword = async function (plain) {
+  // Non-string input (e.g. JSON arrays/objects) is simply a wrong password, never a 500.
+  if (typeof plain !== 'string' || typeof this.password !== 'string') return false;
   return bcrypt.compare(plain, this.password);
 };
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StorybookExport } from '../../types';
 import { StoryCover } from './StoryCover';
+import { stripHtml } from '../../utils/sanitize';
 import { StoryEditModal } from './StoryEditModal';
 import { ExportService } from '../../services/exportService';
 import { Button } from '../common';
@@ -95,8 +96,7 @@ export const StoryReader: React.FC<StoryReaderProps> = ({
 
  if (!textToRead.trim()) return;
 
- const cleanText = textToRead
- .replace(/<[^>]*>/g, ' ')
+ const cleanText = stripHtml(textToRead)
  .replace(/[#*_-]/g, ' ')
  .replace(/\s+/g, ' ')
  .trim();

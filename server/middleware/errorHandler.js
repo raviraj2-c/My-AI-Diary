@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-unused-vars -- Express needs the 4-arg signature to treat this as an error handler
 const errorHandler = (err, req, res, next) => {
   let error = { ...err };
   error.message = err.message;
@@ -50,10 +51,17 @@ const errorHandler = (err, req, res, next) => {
 
   const statusCode = err.status || err.statusCode || error.statusCode || 500;
 
+  // Never leak internal error text (DB/driver/library messages) to clients in production.
+  const isProd = process.env.NODE_ENV === 'production';
+  if (statusCode >= 500 && process.env.NODE_ENV !== 'test') {
+    console.error('Unhandled server error:', err?.message || err);
+  }
+  const message = isProd && statusCode >= 500 ? 'Server Error' : (error.message || 'Server Error');
+
   res.status(statusCode).json({
     success: false,
     ...(typeof err.code === 'string' && { code: err.code }),
-    message: error.message || 'Server Error',
+    message,
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
   });
 };
