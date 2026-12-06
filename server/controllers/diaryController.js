@@ -6,11 +6,9 @@ const {
   validateTags,
   escapeRegex
 } = require('../utils/validate');
-const {
-  deleteCloudinaryMedia,
-  isCloudinaryConfigured,
-  isValidCloudinaryUrl
-} = require('../config/cloudinary');
+const cloudinaryConfig = require('../config/cloudinary');
+const { isCloudinaryConfigured, isValidCloudinaryUrl } = cloudinaryConfig;
+const deleteStoredMedia = (...args) => cloudinaryConfig.deleteStoredMedia(...args);
 const { checkRisk } = require('../utils/riskCheck');
 const {
   sanitizeContent,
@@ -64,13 +62,29 @@ function validateEntryMedia(media, userId) {
       url: item.url.trim(),
       publicId: item.publicId.trim(),
       type: item.type,
-      thumbnailUrl: typeof item.thumbnailUrl === 'string' ? item.thumbnailUrl.trim() : item.url.trim(),
+      // Thumbnails must come from the same verified storage as the media itself
+      thumbnailUrl: typeof item.thumbnailUrl === 'string' &&
+        (cloudinaryReady ? isValidCloudinaryUrl(item.thumbnailUrl.trim()) : localUrlPattern.test(item.thumbnailUrl.trim()))
+        ? item.thumbnailUrl.trim()
+        : item.url.trim(),
       caption: typeof item.caption === 'string' ? stripAllTags(item.caption).slice(0, 500) : '',
       bytes: typeof item.bytes === 'number' ? item.bytes : undefined
     });
   }
 
   return { valid: true, items: cleaned };
+}
+
+/**
+ * Legacy `images` list. Never trust arbitrary client URLs here: keep only URLs that
+ * belong to the validated media (or were already on the entry), else derive from media.
+ */
+function pickEntryImages(images, entryMedia, existingImages = []) {
+  const mediaImageUrls = entryMedia.filter(m => m.type === 'image').map(m => m.url);
+  if (!Array.isArray(images) || images.length === 0) return mediaImageUrls;
+  const allowed = new Set([...mediaImageUrls, ...existingImages]);
+  const kept = images.filter(u => typeof u === 'string' && allowed.has(u)).slice(0, 10);
+  return kept.length > 0 ? kept : mediaImageUrls;
 }
 
 async function recalculateUserStreaks(userId) {
@@ -429,9 +443,7 @@ const createEntry = async (req, res, next) => {
     const finalEntryDate = rawDate ? new Date(rawDate) : new Date();
 
     const entryMedia = mediaResult.items;
-    const entryImages = Array.isArray(images) && images.length > 0
-      ? images
-      : entryMedia.filter(m => m.type === 'image').map(m => m.url);
+    const entryImages = pickEntryImages(images, entryMedia);
 
     const entry = await DiaryEntry.create({
       user: req.user.id,
@@ -541,18 +553,7 @@ const updateEntry = async (req, res, next) => {
     }
 
     const entryMedia = mediaResult.items;
-    const entryImages = Array.isArray(images) && images.length > 0
-      ? images
-      : entryMedia.filter(m => m.type === 'image').map(m => m.url);
-
-    // If media items were removed in this update, clean them from Cloudinary asynchronously
-    if (Array.isArray(existingEntry.media) && existingEntry.media.length > 0) {
-      const newPublicIds = new Set(entryMedia.map(m => m.publicId));
-      const removedMedia = existingEntry.media.filter(m => !newPublicIds.has(m.publicId));
-      for (const rem of removedMedia) {
-        deleteCloudinaryMedia(rem.publicId, rem.type).catch(() => {});
-      }
-    }
+    const entryImages = pickEntryImages(images, entryMedia, existingEntry.images || []);
 
     const updateFields = {
       title: cleanTitle,
@@ -588,6 +589,16 @@ const updateEntry = async (req, res, next) => {
       { new: true, runValidators: true }
     );
 
+    // Only after the update succeeded: delete media that was removed from the entry
+    // (previously this ran before date validation, so a rejected update still lost files)
+    if (Array.isArray(existingEntry.media) && existingEntry.media.length > 0) {
+      const newPublicIds = new Set(entryMedia.map(m => m.publicId));
+      const removedMedia = existingEntry.media.filter(m => !newPublicIds.has(m.publicId));
+      for (const rem of removedMedia) {
+        deleteStoredMedia(rem.publicId, rem.type, req.user.id).catch(() => {});
+      }
+    }
+
     await recalculateUserStreaks(req.user.id);
 
     const risk = checkRisk(cleanTitle + ' ' + plainText);
@@ -620,7 +631,7 @@ const deleteEntry = async (req, res, next) => {
     // Delete attached Cloudinary files when an entry is deleted
     if (Array.isArray(entry.media) && entry.media.length > 0) {
       for (const item of entry.media) {
-        deleteCloudinaryMedia(item.publicId, item.type).catch(() => {});
+        deleteStoredMedia(item.publicId, item.type, req.user.id).catch(() => {});
       }
     }
 

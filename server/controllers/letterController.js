@@ -1,4 +1,5 @@
-const { FutureLetter } = require('../config/models');
+const { FutureLetter, User } = require('../config/models');
+const { keyOf, todayKey } = require('../utils/dates');
 const { stripAllTags, sanitizeContent } = require('../utils/sanitize');
 const { checkRisk } = require('../utils/riskCheck');
 
@@ -26,9 +27,13 @@ const createLetter = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Invalid delivery date format' });
     }
 
-    // deliverOn must be at least 1 day in the future (allowing 60s clock skew)
-    const minDeliveryDate = Date.now() + 24 * 60 * 60 * 1000 - 60000;
-    if (deliverDate.getTime() < minDeliveryDate) {
+    // deliverOn must fall on a later calendar day (in the user's timezone) and be at least
+    // an hour away. The old "now + 24h" rule rejected "tomorrow 09:00" (what the UI sends
+    // for tomorrow's date) whenever the letter was written after 09:00.
+    const user = await User.findById(req.user.id).select('timezone');
+    const tz = user?.timezone || 'UTC';
+    const isLaterDay = keyOf(deliverDate, tz) > todayKey(tz);
+    if (!isLaterDay || deliverDate.getTime() < Date.now() + 60 * 60 * 1000) {
       return res.status(400).json({
         success: false,
         message: 'Delivery date must be at least 1 day in the future'

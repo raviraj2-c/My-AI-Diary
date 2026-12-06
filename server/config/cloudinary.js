@@ -95,6 +95,30 @@ async function deleteCloudinaryMedia(publicId, type = 'image') {
 }
 
 /**
+ * Deletes a stored media file wherever it lives: Cloudinary when configured,
+ * otherwise the local-disk fallback folder (server/uploads/user_<id>/).
+ * Calls through module.exports so tests can spy on deleteCloudinaryMedia.
+ * @param {string} publicId
+ * @param {'image'|'video'|'audio'} type
+ * @param {string} userId
+ */
+async function deleteStoredMedia(publicId, type, userId) {
+  if (!publicId) return null;
+  if (module.exports.isCloudinaryConfigured()) {
+    return module.exports.deleteCloudinaryMedia(publicId, type);
+  }
+  const path = require('path');
+  const fs = require('fs');
+  const prefix = `mydiary/user_${userId}/`;
+  if (!userId || !String(publicId).startsWith(prefix)) return null;
+  const root = path.join(__dirname, '..', 'uploads', `user_${userId}`);
+  const target = path.resolve(root, path.basename(publicId));
+  if (!target.startsWith(root + path.sep)) return null;
+  await fs.promises.unlink(target).catch(() => {});
+  return { result: 'ok' };
+}
+
+/**
  * Generates an optimized thumbnail URL for an image or video.
  * @param {string} publicId
  * @param {'image'|'video'|'audio'} type
@@ -134,5 +158,6 @@ module.exports = {
   isValidCloudinaryUrl,
   deleteCloudinaryMedia,
   deleteCloudinaryFolder,
+  deleteStoredMedia,
   generateThumbnailUrl
 };
