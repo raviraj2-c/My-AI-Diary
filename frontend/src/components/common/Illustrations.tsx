@@ -1,18 +1,15 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-export const AuthSanctuaryIllustration: React.FC<{ className?: string }> = ({ className = 'w-full' }) => {
-  const { t } = useTranslation();
-  return (
-    <div className={`overflow-hidden rounded-2xl border border-border shadow-soft ${className}`}>
-      <img decoding="async"
-        src="/images/auth-sanctuary.webp"
-        alt={t('auth.heroTitle', 'A quiet, private room for your mind.')}
-        className="w-full h-52 sm:h-64 object-cover"
-      />
-    </div>
-  );
-};
+/** Real landscape photo behind the sign-in panel (decorative; text sits on top). */
+export const AuthHeroPhoto: React.FC<{ className?: string }> = ({ className = 'w-full h-full object-cover' }) => (
+  <img
+    decoding="async"
+    src="/images/calm-lake.webp"
+    alt=""
+    className={className}
+  />
+);
 
 export const OnboardingStepIllustration: React.FC<{ step: 1 | 2 | 3; className?: string }> = ({
   step,
@@ -58,28 +55,19 @@ export const ErrorIllustration: React.FC<{ className?: string }> = ({ className 
   );
 };
 
-export const HomeGreetingArt: React.FC<{ period: 'morning' | 'afternoon' | 'evening'; className?: string }> = ({
-  period,
-  className = 'w-28 h-28 shrink-0',
-}) => {
-  const { t } = useTranslation();
-  const src =
-    period === 'morning'
-      ? '/images/home-sunrise.webp'
-      : period === 'afternoon'
-      ? '/images/home-day.webp'
-      : '/images/calm-lake.webp';
+export type DayPeriod = 'morning' | 'afternoon' | 'evening';
 
-  return (
-    <div className={`overflow-hidden rounded-2xl border border-border shadow-soft ${className}`}>
-      <img decoding="async"
-        src={src}
-        alt={t('nav.home', 'Home')}
-        className="w-full h-full object-cover"
-      />
-    </div>
-  );
+const PERIOD_PHOTOS: Record<DayPeriod, string> = {
+  morning: '/images/calm-lake.webp',
+  afternoon: '/images/calm-water.webp',
+  evening: '/images/home-sunrise.webp',
 };
+
+/** Full-bleed time-of-day photo for the home hero (decorative). */
+export const HomeHeroPhoto: React.FC<{ period: DayPeriod; className?: string }> = ({
+  period,
+  className = 'absolute inset-0 w-full h-full object-cover',
+}) => <img decoding="async" src={PERIOD_PHOTOS[period]} alt="" className={className} />;
 
 export const MoodFaceSvg: React.FC<{ score: number; className?: string }> = ({ score, className = 'w-7 h-7' }) => {
   const palette =

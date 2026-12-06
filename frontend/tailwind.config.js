@@ -9,6 +9,8 @@ export default {
       white: '#FFFFFF',
       black: '#0A0A0A',
       ink: '#0F172A',
+      // Text and frosted accents placed on top of dark-overlaid photos.
+      'on-photo': '#FFFFFF',
       bg: 'var(--bg)',
       surface: 'var(--surface)',
       'surface-subtle': 'var(--surface-subtle)',

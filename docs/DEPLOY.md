@@ -150,6 +150,17 @@ The items below **cannot be fixed in code** and must be done by whoever deploys 
   (or set `PW_CHROMIUM_PATH` to an installed Chrome instead of `playwright install`).
 - Keep `npm audit` clean. At the time of the audit the only remaining advisory was a moderate one in Jest's dev-only `glob` dependency (not shipped to production).
 
+### Images and photos
+- The photos used in the UI (`frontend/public/images/calm-lake.webp`, `calm-water.webp`, `home-day.webp`, `home-sunrise.webp`) were already in the repository before the audit; the audit reused and recompressed them but did not add new stock photos (stock-photo hosts were not reachable from the audit environment).
+- **Confirm the licence/source of each photo** before a public launch. If a source is unknown, replace it with a free-licence photo (e.g. Unsplash or Pexels licence), export it as WebP at about 900–1200 px wide and under ~150 KB, and keep the same file name so no code changes are needed.
+- Hero photos sit under a dark `ink` gradient so white text stays readable; when swapping a photo, check the text contrast on both desktop and mobile.
+
+### Second audit pass (December 2026)
+- Diary entries now only store image URLs that match the user's verified uploads (no arbitrary tracking URLs), and removed media is deleted only after an update succeeds.
+- Future letters accept "tomorrow" from the date picker at any time of day (later calendar day in the user's timezone and at least 1 hour away).
+- Wellness check-ins/habits reject malformed `dateKey` values with 400 and never store `NaN`; counselor-share `range` is normalised and `includeName` must be literally `true`.
+- Student and thought-record endpoints reject non-text fields with 400 instead of 500.
+
 ### Known limitations (unchanged by design)
 - The JWT is stored in `localStorage`, so an XSS bug would expose it. All rich text is sanitised on both client (DOMPurify) and server (sanitize-html) to mitigate this.
 - Encryption keys are server-managed, not zero-knowledge (see `docs/KNOWN_ISSUES.md`).

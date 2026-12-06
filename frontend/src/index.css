@@ -169,6 +169,28 @@
   animation: floatSlow 6s ease-in-out infinite;
 }
 
+@keyframes slowZoom {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* Gentle Ken Burns settle on hero photos (disabled by prefers-reduced-motion below). */
+.animate-slow-zoom {
+  animation: slowZoom 18s ease-out both;
+}
+
+/* Frosted glass surface for cards placed over photos. */
+.glass-panel {
+  background-color: rgb(255 255 255 / 0.14);
+  border: 1px solid rgb(255 255 255 / 0.28);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
