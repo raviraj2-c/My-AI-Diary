@@ -19,7 +19,7 @@ This guide covers deploying the **MindDiary** full-stack system:
 | Variable Name | Required | Description / Example Value |
 | :--- | :---: | :--- |
 | `NODE_ENV` | Yes | `production` |
-| `NODE_VERSION` | Yes | `20` (ensures Node >=20.19 on Render) |
+| `NODE_VERSION` | Yes | `20` or `22` (needs Node 20.19+ or 22.12+; older 22.x cannot load the sanitizer) |
 | `PORT` | Yes | `5000` (or leave default assigned by Render) |
 | `MONGODB_URI` | Yes | `mongodb+srv://<user>:<password>@cluster0.xxx.mongodb.net/minddiary?retryWrites=true&w=majority` |
 | `JWT_SECRET` | Yes | Cryptographic secret (minimum 32 characters). Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |

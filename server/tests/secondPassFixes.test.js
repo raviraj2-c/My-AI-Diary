@@ -110,8 +110,31 @@ describe('Second-pass audit fixes', () => {
         .set(auth())
         .send({ range: { evil: 1 }, includeName: 'yes' });
       expect(res.status).toBeLessThan(300);
-      const body = JSON.stringify(res.body);
-      expect(body).not.toContain('Second Pass');
+      // The creation response only carries the token: check the stored, shared report itself
+      const shared = await request(app).get(`/api/wellness/shared/${res.body.data.token}`);
+      expect(shared.status).toBe(200);
+      expect(shared.body.data.userName).toBeUndefined();
+      expect(shared.body.data.range).toBe('month');
+    });
+  });
+
+  describe('App Lock PIN limit', () => {
+    it('five concurrent wrong PINs still freeze the lock', async () => {
+      const setup = await request(app)
+        .post('/api/auth/app-lock/setup')
+        .set(auth())
+        .send({ pin: '2468', password: 'SecondPass123' });
+      expect(setup.status).toBe(200);
+
+      const results = await Promise.all(
+        Array.from({ length: 5 }, () =>
+          request(app).post('/api/auth/app-lock/verify').set(auth()).send({ pin: '0000' })
+        )
+      );
+      expect(results.map((r) => r.status)).toContain(429);
+
+      const after = await request(app).post('/api/auth/app-lock/verify').set(auth()).send({ pin: '2468' });
+      expect(after.status).toBe(429);
     });
   });
 

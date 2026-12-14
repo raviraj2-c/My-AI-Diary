@@ -9,6 +9,23 @@ const {
 const cloudinaryConfig = require('../config/cloudinary');
 const { isCloudinaryConfigured, isValidCloudinaryUrl } = cloudinaryConfig;
 const deleteStoredMedia = (...args) => cloudinaryConfig.deleteStoredMedia(...args);
+
+/**
+ * Deletes stored media files that no other entry of this user still references.
+ * The same upload can be attached to more than one entry, so a file is only removed
+ * once its last reference is gone. Call this after the database change succeeded.
+ */
+async function deleteUnreferencedMedia(items, userId) {
+  for (const item of items) {
+    if (!item || !item.publicId) continue;
+    try {
+      const stillUsed = await DiaryEntry.exists({ user: userId, 'media.publicId': item.publicId });
+      if (!stillUsed) await deleteStoredMedia(item.publicId, item.type, userId);
+    } catch {
+      // Best-effort cleanup: never fail the request because a file could not be removed
+    }
+  }
+}
 const { checkRisk } = require('../utils/riskCheck');
 const {
   sanitizeContent,
@@ -594,9 +611,7 @@ const updateEntry = async (req, res, next) => {
     if (Array.isArray(existingEntry.media) && existingEntry.media.length > 0) {
       const newPublicIds = new Set(entryMedia.map(m => m.publicId));
       const removedMedia = existingEntry.media.filter(m => !newPublicIds.has(m.publicId));
-      for (const rem of removedMedia) {
-        deleteStoredMedia(rem.publicId, rem.type, req.user.id).catch(() => {});
-      }
+      deleteUnreferencedMedia(removedMedia, req.user.id);
     }
 
     await recalculateUserStreaks(req.user.id);
@@ -628,14 +643,12 @@ const deleteEntry = async (req, res, next) => {
       });
     }
 
-    // Delete attached Cloudinary files when an entry is deleted
-    if (Array.isArray(entry.media) && entry.media.length > 0) {
-      for (const item of entry.media) {
-        deleteStoredMedia(item.publicId, item.type, req.user.id).catch(() => {});
-      }
-    }
-
     await DiaryEntry.deleteOne({ _id: entry._id });
+
+    // Only after the entry is gone: delete its files unless another entry still uses them
+    if (Array.isArray(entry.media) && entry.media.length > 0) {
+      deleteUnreferencedMedia(entry.media, req.user.id);
+    }
 
     // Recalculate streaks and totalEntries accurately
     await recalculateUserStreaks(req.user.id);

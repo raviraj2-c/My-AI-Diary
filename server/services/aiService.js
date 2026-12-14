@@ -13,7 +13,7 @@ const {
   ASK_DIARY_SYSTEM_PROMPT
 } = require('./safetyPrompt');
 const { checkRisk } = require('../utils/riskCheck');
-const { ChatMessage } = require('../config/models');
+const { ChatMessage, DiaryEntry } = require('../config/models');
 const { retrieveDiaryExcerpts } = require('./diaryRetriever');
 
 function parseAskDiaryJson(rawText) {
@@ -538,10 +538,14 @@ Rules:
     }).join('\n\n');
 
     // 3. Short memory: retrieve last 6 messages of conversation with mode: 'diary', excluding high-risk crisis exchanges
+    // Saved answers that drew on entries the user has since hidden from AI must not be
+    // replayed to the model, or the hidden content would leak back in through history.
+    const hiddenIds = await DiaryEntry.find({ user: userId, aiExcluded: true }).distinct('_id');
     const history = await ChatMessage.find({
       user: userId,
       mode: 'diary',
-      safetyLevel: { $ne: 'high' }
+      safetyLevel: { $ne: 'high' },
+      ...(hiddenIds.length > 0 ? { sources: { $nin: hiddenIds } } : {})
     })
       .sort({ createdAt: -1 })
       .limit(6);

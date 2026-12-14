@@ -74,6 +74,28 @@ describe('Ask My Diary (Talk tab)', () => {
     expect(res.body.data.map((m) => m.role)).toEqual(['user', 'assistant']);
   });
 
+  it('saved answers that used a now-hidden entry are not replayed to the AI', async () => {
+    const { user, token } = await setup();
+    const secret = await DiaryEntry.create({ user: user.id, title: 'Secret', content: 'my secret garden plan', mood: 'peaceful', entryDate: new Date() });
+    await DiaryEntry.create({ user: user.id, title: 'Other', content: 'ordinary day', mood: 'neutral', entryDate: new Date() });
+    jest.spyOn(llmClient, 'callLLM').mockResolvedValueOnce({
+      text: JSON.stringify({ answer: 'ANSWER_QUOTING_SECRET_GARDEN', usedEntryIds: [secret._id.toString()] })
+    });
+    await request(app).post('/api/ai/ask-diary').set('Authorization', `Bearer ${token}`).send({ question: 'Summarize my diary' });
+
+    await DiaryEntry.updateOne({ _id: secret._id }, { aiExcluded: true });
+    let prompt = '';
+    llmClient.callLLM.mockImplementation(async ({ messages }) => {
+      prompt = messages[0].content;
+      return { text: JSON.stringify({ answer: 'ok', usedEntryIds: [] }) };
+    });
+    await request(app).post('/api/ai/ask-diary').set('Authorization', `Bearer ${token}`).send({ question: 'How was my day?' });
+
+    expect(prompt).not.toBe('');
+    expect(prompt).not.toContain('ANSWER_QUOTING_SECRET_GARDEN');
+    expect(prompt).not.toContain('secret garden plan');
+  });
+
   it('toPlainText strips tags and decodes common entities', () => {
     expect(toPlainText('<p>A &amp; B</p><p>&lt;tag&gt;</p>')).toBe('A & B <tag>');
   });

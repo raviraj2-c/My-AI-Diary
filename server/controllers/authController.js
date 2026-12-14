@@ -560,6 +560,31 @@ const setupAppLock = async (req, res, next) => {
   }
 };
 
+const MAX_PIN_ATTEMPTS = 5;
+const PIN_FREEZE_MS = 60000;
+
+/**
+ * Atomically records a wrong PIN. Concurrent wrong attempts each increment the shared
+ * counter in the database, so the 5-try limit can't be skipped by racing requests.
+ * @returns {Promise<{ locked: boolean, attempts: number }>}
+ */
+async function recordFailedPinAttempt(userId) {
+  const updated = await User.findByIdAndUpdate(
+    userId,
+    { $inc: { appLockFailedAttempts: 1 } },
+    { new: true }
+  ).select('appLockFailedAttempts');
+  const attempts = updated?.appLockFailedAttempts || 0;
+  if (attempts >= MAX_PIN_ATTEMPTS) {
+    await User.updateOne(
+      { _id: userId, appLockFailedAttempts: { $gte: MAX_PIN_ATTEMPTS } },
+      { $set: { appLockLockedUntil: new Date(Date.now() + PIN_FREEZE_MS), appLockFailedAttempts: 0 } }
+    );
+    return { locked: true, attempts: MAX_PIN_ATTEMPTS };
+  }
+  return { locked: false, attempts };
+}
+
 const verifyAppLock = async (req, res, next) => {
   try {
     const { pin } = req.body;
@@ -581,19 +606,18 @@ const verifyAppLock = async (req, res, next) => {
           lockedSeconds: waitSec
         });
       } else {
-        // Cooldown expired: grant 5 fresh tries
-        user.appLockLockedUntil = null;
-        user.appLockFailedAttempts = 0;
+        // Cooldown expired: grant 5 fresh tries (only if no newer freeze was set meanwhile)
+        await User.updateOne(
+          { _id: userId, appLockLockedUntil: { $lte: new Date() } },
+          { $set: { appLockLockedUntil: null, appLockFailedAttempts: 0 } }
+        );
       }
     }
 
     const isMatch = await bcrypt.compare(String(pin), user.appLockPinHash);
     if (!isMatch) {
-      user.appLockFailedAttempts = (user.appLockFailedAttempts || 0) + 1;
-      if (user.appLockFailedAttempts >= 5) {
-        user.appLockLockedUntil = new Date(Date.now() + 60000);
-        user.appLockFailedAttempts = 0; // Fresh 5 tries post-freeze
-        await user.save();
+      const { locked, attempts } = await recordFailedPinAttempt(userId);
+      if (locked) {
         return res.status(429).json({
           success: false,
           error: 'Too many incorrect attempts. App lock frozen for 60 seconds.',
@@ -601,19 +625,16 @@ const verifyAppLock = async (req, res, next) => {
           lockedSeconds: 60
         });
       }
-      await user.save();
       return res.status(401).json({
         success: false,
         code: 'BAD_CREDENTIALS',
-        error: `Incorrect PIN. ${5 - user.appLockFailedAttempts} attempt(s) remaining.`,
+        error: `Incorrect PIN. ${MAX_PIN_ATTEMPTS - attempts} attempt(s) remaining.`,
         message: 'Incorrect PIN',
-        attemptsRemaining: 5 - user.appLockFailedAttempts
+        attemptsRemaining: MAX_PIN_ATTEMPTS - attempts
       });
     }
 
-    user.appLockFailedAttempts = 0;
-    user.appLockLockedUntil = null;
-    await user.save();
+    await User.updateOne({ _id: userId }, { $set: { appLockFailedAttempts: 0, appLockLockedUntil: null } });
     res.json({ success: true, message: 'PIN verified' });
   } catch (error) {
     next(error);
@@ -643,12 +664,7 @@ const disableAppLock = async (req, res, next) => {
       if (await bcrypt.compare(String(pin), user.appLockPinHash)) {
         authorized = true;
       } else {
-        user.appLockFailedAttempts = (user.appLockFailedAttempts || 0) + 1;
-        if (user.appLockFailedAttempts >= 5) {
-          user.appLockLockedUntil = new Date(Date.now() + 60000);
-          user.appLockFailedAttempts = 0;
-        }
-        await user.save();
+        await recordFailedPinAttempt(user._id);
       }
     }
 

@@ -305,6 +305,7 @@ function buildOpening(theme: ThemeStyle, photo: string | null, chapters: StoryCh
 }
 
 const TOC_ROWS_PER_PAGE = 14;
+const MAX_BODY_PAGES = 400;
 
 function buildContents(theme: ThemeStyle, entries: { chapter: StoryChapterText; page: number }[], continued = false): HTMLDivElement {
   const page = pageShell();
@@ -525,8 +526,11 @@ async function renderStorybookPdfNow(storybook: StorybookExport, locale: string)
       toc.push({ chapter, page: FRONT_MATTER + bodyPages.length });
       chapter.paragraphs.forEach((para, pi) => {
         let rest = fitParagraph(bp.body, para, pi === 0, theme.accent);
-        let guard = 0;
-        while (rest && guard++ < 50) {
+        while (rest) {
+          if (bodyPages.length >= MAX_BODY_PAGES) {
+            // Never save a PDF with silently missing text
+            throw new Error('This story is too long to export as a PDF. Try shortening a chapter.');
+          }
           bp = newBodyPage(theme, chapter, false, null);
           host.appendChild(bp.page);
           bodyPages.push(bp);
