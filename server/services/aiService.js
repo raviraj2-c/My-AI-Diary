@@ -636,6 +636,8 @@ Rules:
     // 6. Crisis marker handling
     const hasCrisisSignal = parsed.answer.includes('[CRISIS_SIGNAL_DETECTED]');
     const cleanAnswer = parsed.answer.replace('[CRISIS_SIGNAL_DETECTED]', '').trim();
+    // Persist the detected level so crisis exchanges are never replayed as history.
+    const safetyLevel = hasCrisisSignal ? 'high' : checkRisk(question).level;
 
     // 7. Persist messages with mode: 'diary' and sources (encrypted at rest by schema)
     try {
@@ -643,21 +645,23 @@ Rules:
         user: userId,
         role: 'user',
         content: question.trim(),
-        mode: 'diary'
+        mode: 'diary',
+        safetyLevel
       });
       await ChatMessage.create({
         user: userId,
         role: 'assistant',
         content: cleanAnswer,
         mode: 'diary',
-        sources: validUsedIds
+        sources: validUsedIds,
+        safetyLevel
       });
     } catch (saveErr) {
       console.error('Failed to persist Ask Diary chat turn:', saveErr.message);
     }
 
     return {
-      safety: { level: hasCrisisSignal ? 'high' : 'none' },
+      safety: { level: safetyLevel },
       data: {
         answer: cleanAnswer,
         usedEntryIds: validUsedIds,

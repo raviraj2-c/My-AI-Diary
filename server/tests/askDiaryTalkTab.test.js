@@ -5,7 +5,7 @@
  */
 const request = require('supertest');
 const app = require('../app');
-const { DiaryEntry } = require('../config/models');
+const { DiaryEntry, ChatMessage } = require('../config/models');
 const llmClient = require('../services/llmClient');
 const { toPlainText } = require('../services/diaryRetriever');
 
@@ -94,6 +94,30 @@ describe('Ask My Diary (Talk tab)', () => {
     expect(prompt).not.toBe('');
     expect(prompt).not.toContain('ANSWER_QUOTING_SECRET_GARDEN');
     expect(prompt).not.toContain('secret garden plan');
+  });
+
+  it('a crisis answer is saved as high safety and never replayed as history', async () => {
+    const { user, token } = await setup();
+    await DiaryEntry.create({ user: user.id, title: 'Heavy', content: 'a heavy week', mood: 'sad', entryDate: new Date() });
+    const prompts = [];
+    jest.spyOn(llmClient, 'callLLM').mockImplementation(async ({ messages }) => {
+      prompts.push(messages[0].content);
+      const answer = prompts.length === 1
+        ? '[CRISIS_SIGNAL_DETECTED] CRISIS-REPLY-TOKEN please reach out for support.'
+        : 'An ordinary answer.';
+      return { text: JSON.stringify({ answer, usedEntryIds: [] }) };
+    });
+
+    const first = await request(app).post('/api/ai/ask-diary').set('Authorization', `Bearer ${token}`).send({ question: 'How was my week?' });
+    expect(first.status).toBe(200);
+    expect(first.body.safety.level).toBe('high');
+    const saved = await ChatMessage.find({ user: user.id, mode: 'diary' });
+    expect(saved).toHaveLength(2);
+    expect(saved.every((m) => m.safetyLevel === 'high')).toBe(true);
+
+    await request(app).post('/api/ai/ask-diary').set('Authorization', `Bearer ${token}`).send({ question: 'And today?' });
+    expect(prompts[1]).not.toContain('CRISIS-REPLY-TOKEN');
+    expect(prompts[1]).not.toContain('How was my week?');
   });
 
   it('toPlainText strips tags and decodes common entities', () => {
