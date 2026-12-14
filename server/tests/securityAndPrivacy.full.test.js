@@ -67,11 +67,15 @@ describe('Cross-Cutting Security, Privacy & Encryption Audit (§9)', () => {
     const visible = await createEntry(token, { title: 'Visible', content: '<p>Normal day</p>', aiExcluded: false });
 
     const fetchSpy = mockLLM({ text: '{"answer":"Not mentioned","usedEntryIds":[]}' });
+    // The question names the secret on purpose; broad questions now fall back to recent entries,
+    // so the AI may be called. What must never be sent is the hidden entry itself.
     await request(app).post('/api/ai/ask-diary').set(authHeader(token)).send({ question: 'Tell me about TOP_SECRET_HIDDEN_FROM_AI_TOKEN' });
 
     for (const call of fetchSpy.mock.calls) {
       const bodyStr = JSON.stringify(call[1]?.body || '');
-      expect(bodyStr).not.toContain(SECRET_HIDDEN);
+      const withoutQuestion = bodyStr.split('Current User Question')[0];
+      expect(withoutQuestion).not.toContain(SECRET_HIDDEN);
+      expect(bodyStr).not.toContain(String(hidden._id || hidden.id));
     }
 
     const sbRes = await request(app)

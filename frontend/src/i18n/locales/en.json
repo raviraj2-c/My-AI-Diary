@@ -937,7 +937,7 @@
     "chatCleared": "Conversation forgotten and cleared.",
     "diaryOffTitle": "Diary Reading is Turned Off",
     "diaryOffDesc": "Letting the assistant read short pieces of your diary requires explicit consent. Turn on 'Allow Assistant to Read Diary' in Settings to continue.",
-    "disclaimer": "Excerpts from your diary are sent to the AI provider to answer your questions. Questions and answers are never saved. MindDiary is a reflective tool, not a doctor or medical professional.",
+    "disclaimer": "Short excerpts from your diary are sent to the AI provider to answer your questions. Your questions and answers are saved encrypted so you can continue the conversation; use \"Forget this chat\" to delete them. MindDiary is a reflective tool, not a doctor or medical professional.",
     "openInWrite": "Open in Write",
     "quotaNotice": "Daily AI interactions remaining: {{count}} / 30",
     "badge": "MindDiary AI Reflection",
@@ -952,7 +952,9 @@
     "chatClearError": "Could not clear conversation history",
     "genericError": "Could not answer your question. Please try again.",
     "askBtn": "Ask",
-    "sendQuestion": "Send question"
+    "sendQuestion": "Send question",
+    "earlierTitle": "Earlier in this chat",
+    "providerBlocked": "Ask My Diary is turned off on this server to protect your privacy (the AI provider is on its free tier). The app owner can enable it in the server settings."
   },
   "pixels": {
     "title": "Year in Pixels",

@@ -848,7 +848,8 @@ const askDiaryController = async (req, res, next) => {
         safety: result.safety,
         data: {
           ...result.data,
-          quotaRemaining: result.data.quotaRemaining ?? quota.remaining
+          // Usage was counted at Gate 3 (callLLM runs with countUsage:false and reports the full limit)
+          quotaRemaining: quota.remaining
         }
       });
     } catch (err) {
@@ -877,7 +878,8 @@ const getAskDiaryHistory = async (req, res, next) => {
       success: true,
       data: messages.map(m => ({
         id: m._id.toString(),
-        sender: m.sender,
+        role: m.role,
+        sender: m.role,
         content: m.content,
         sources: (m.sources || []).map(s => s.toString()),
         createdAt: m.createdAt

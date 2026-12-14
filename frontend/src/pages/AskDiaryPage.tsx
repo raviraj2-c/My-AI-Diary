@@ -42,6 +42,8 @@ export const AskDiaryPage: React.FC = () => {
  const [askError, setAskError] = useState<string | null>(null);
  const [historyMessages, setHistoryMessages] = useState<HistoryMessage[]>([]);
 
+ const earlierMessages = (result ? historyMessages.slice(0, -2) : historyMessages).slice(-20);
+
  const isAIOffInSettings = settings.allowAIFeatures === false || settings.allowDiaryAI === false;
 
  useEffect(() => {
@@ -52,7 +54,7 @@ export const AskDiaryPage: React.FC = () => {
  if (isMounted) {
  setHistoryMessages(msgs.map((m, idx) => ({
  id: m._id || m.id || `h-${idx}`,
- sender: m.role,
+ sender: (m.role || (m as { sender?: 'user' | 'assistant' }).sender) === 'user' ? 'user' : 'assistant',
  content: m.content,
  createdAt: m.createdAt || new Date()
  })));
@@ -102,7 +104,7 @@ export const AskDiaryPage: React.FC = () => {
 
  try {
  const chatRes = await ChatService.sendMessage(q, 'diary');
- const data = chatRes.diaryResult!;
+ const data: AskDiaryResponse = { ...chatRes.diaryResult!, safetyLevel: chatRes.safety.level };
  setResult(data);
  // Append to local history list
  setHistoryMessages(prev => [
@@ -116,7 +118,9 @@ export const AskDiaryPage: React.FC = () => {
  if (apiErr?.code === 'DIARY_AI_DISABLED' || apiErr?.code === 'AI_DISABLED') {
  setAiDisabled(true);
  } else {
- const msg = apiErr?.code === 'AI_BLOCKED'
+ const msg = apiErr?.code === 'FREE_TIER_DIARY_AI_DISABLED'
+ ? t('askDiary.providerBlocked')
+ : apiErr?.code === 'AI_BLOCKED'
  ? t('ai.blocked')
  : apiErr?.code === 'AI_TRUNCATED'
  ? t('ai.truncated')
@@ -232,7 +236,7 @@ export const AskDiaryPage: React.FC = () => {
  type="button"
  onClick={() => handleAsk()}
  disabled={!question.trim() || isLoading || isAIOffInSettings}
- className="absolute bottom-3 right-3 p-2 rounded-lg bg-accent-tint hover:bg-accent text-on-accent disabled:opacity-40 disabled:hover:bg-accent-tint transition-colors"
+ className="absolute bottom-3 right-3 p-2 rounded-lg bg-primary-400 hover:bg-primary-500 text-on-accent disabled:opacity-40 transition-colors"
  title={t('askDiary.askBtn')}
  aria-label={t('askDiary.sendQuestion')}
  >
@@ -264,6 +268,30 @@ export const AskDiaryPage: React.FC = () => {
  </div>
  </div>
  </Card>
+
+ {/* Earlier conversation (saved encrypted on the server until "Forget this chat") */}
+ {earlierMessages.length > 0 && (
+ <section aria-label={t('askDiary.earlierTitle')} className="space-y-3">
+ <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
+ {t('askDiary.earlierTitle')}
+ </h2>
+ <ol className="space-y-2.5">
+ {earlierMessages.map((m) => (
+ <li key={m.id} className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+ <div
+ className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
+ m.sender === 'user'
+ ? 'bg-primary-100 text-ink rounded-br-md'
+ : 'bg-surface border border-border text-text font-serif rounded-bl-md'
+ }`}
+ >
+ {m.content}
+ </div>
+ </li>
+ ))}
+ </ol>
+ </section>
+ )}
 
  {/* Loading State */}
  {isLoading && (
@@ -378,11 +406,12 @@ export const AskDiaryPage: React.FC = () => {
  size="sm"
  icon={<ExternalLink className="w-3.5 h-3.5" />}
  onClick={() => {
+ const id = selectedEntry.id;
  setSelectedEntry(null);
- navigate('/search');
+ navigate(`/write/${id}`, { state: { entryId: id, from: '/talk?mode=diary' } });
  }}
  >
- {t('askDiary.searchInJournal')}
+ {t('askDiary.openInWrite')}
  </Button>
  </div>
  </div>

@@ -518,7 +518,9 @@ Rules:
       return {
         safety: { level: 'none' },
         data: {
-          answer: "I could not find that in your diary.",
+          answer: /[\u0900-\u097F]/.test(question)
+            ? 'मुझे इस समय के लिए आपकी डायरी में कोई प्रविष्टि नहीं मिली। कुछ लिखें और फिर से पूछें।'
+            : "I couldn't find any diary entries for that yet. Write an entry (or widen the time range) and ask again.",
           usedEntryIds: [],
           usedEntries: []
         }
@@ -549,11 +551,18 @@ Rules:
       ? history.map(m => `${(m.role || m.sender) === 'user' ? 'User' : 'Assistant'}: ${m.content}`).join('\n')
       : '';
 
+    const fallbackNote = retrieval.usedRecentFallback
+      ? 'No entry matched the question word-for-word, so these are the most recent relevant entries. Answer from them if they help; if they do not contain the answer, say so kindly.'
+      : '';
+
     const droppedNote = retrieval.droppedCrisisCount > 0
       ? 'Some entries were not included because they were very painful. Do not ask about them; respond with care and mention that support is available.'
       : '';
 
     let userPrompt = `Available Diary Entry Excerpts:\n<diary_data>\n${xmlExcerpts}\n</diary_data>\n\n`;
+    if (fallbackNote) {
+      userPrompt += `${fallbackNote}\n\n`;
+    }
     if (droppedNote) {
       userPrompt += `${droppedNote}\n\n`;
     }
