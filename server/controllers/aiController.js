@@ -436,7 +436,7 @@ const updateStorybook = async (req, res, next) => {
           });
         }
         cleanChapters.push({
-          chapterNumber: Number.isInteger(ch.chapterNumber) && ch.chapterNumber > 0 ? ch.chapterNumber : i + 1,
+          chapterNumber: Number.isInteger(ch.chapterNumber) && ch.chapterNumber > 0 && ch.chapterNumber <= 999 ? ch.chapterNumber : i + 1,
           title: chTitle,
           content: chContent
         });
@@ -870,9 +870,10 @@ const askDiaryController = async (req, res, next) => {
 
 const getAskDiaryHistory = async (req, res, next) => {
   try {
-    const messages = await ChatMessage.find({ user: req.user.id, mode: 'diary' })
-      .sort({ createdAt: 1 })
-      .limit(50);
+    // Newest 50, returned oldest-first for display
+    const messages = (await ChatMessage.find({ user: req.user.id, mode: 'diary' })
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(50)).reverse();
 
     res.json({
       success: true,

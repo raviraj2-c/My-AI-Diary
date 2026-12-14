@@ -27,12 +27,26 @@ export class AuthService {
  * Updates the cached user (keeping the token) so a page reload starts from the
  * latest server state instead of the snapshot taken at login.
  */
- private static updateCachedUser(update: (user: User) => User): void {
+ private static cachedToken(): string | null {
+ try {
+ const parsed = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+ return typeof parsed?.token === 'string' ? parsed.token : null;
+ } catch {
+ return null;
+ }
+ }
+
+ /**
+ * Writes are bound to the session that sent the request: if another sign-in (e.g. in
+ * another tab) replaced the cached session meanwhile, a late response must not touch it.
+ */
+ private static updateCachedUser(update: (user: User) => User, expectedToken: string | null): void {
  const authData = localStorage.getItem(AUTH_KEY);
  if (!authData) return;
  try {
  const parsed = JSON.parse(authData);
  if (!parsed?.token || !parsed?.user) return;
+ if (expectedToken !== null && parsed.token !== expectedToken) return;
  localStorage.setItem(AUTH_KEY, JSON.stringify({ ...parsed, user: update(parsed.user) }));
  } catch {
  // Corrupt cache is handled by getCurrentUser()
@@ -129,6 +143,7 @@ export class AuthService {
 
  static async updateSettings(settings: Partial<UserSettings>): Promise<UserSettings> {
  try {
+ const sessionToken = AuthService.cachedToken();
  const data = await apiRequest(API_CONFIG.ENDPOINTS.AUTH.SETTINGS, {
  method: 'PUT',
  body: JSON.stringify({ settings }),
@@ -139,7 +154,7 @@ export class AuthService {
  }
 
  const saved = data.settings as UserSettings;
- AuthService.updateCachedUser((user) => ({ ...user, settings: { ...user.settings, ...saved } }));
+ AuthService.updateCachedUser((user) => ({ ...user, settings: { ...user.settings, ...saved } }), sessionToken);
  return saved;
  } catch (error) {
  console.error('Settings update error:', error);
@@ -149,6 +164,7 @@ export class AuthService {
 
  static async getCurrentUserFromAPI(): Promise<User> {
  try {
+ const sessionToken = AuthService.cachedToken();
  const data = await apiRequest(API_CONFIG.ENDPOINTS.AUTH.ME);
 
  if (!data.success || !data.user) {
@@ -156,7 +172,7 @@ export class AuthService {
  }
 
  const freshUser = data.user as User;
- AuthService.updateCachedUser(() => freshUser);
+ AuthService.updateCachedUser(() => freshUser, sessionToken);
  return freshUser;
  } catch (error) {
  console.error('Get current user error:', error);
@@ -220,9 +236,24 @@ export class AuthService {
  * Re-reads the user from the server and pushes the fresh settings to every
  * useSettings() instance (used after server-only changes such as App Lock).
  */
+ /**
+ * Applies a server-confirmed App Lock change locally right away (cache + every settings
+ * consumer), so a failed follow-up /auth/me refresh can't leave a stale lock state.
+ */
+ static applyAppLockState(enabled: boolean): void {
+ const user = AuthService.getCurrentUser();
+ AuthService.updateCachedUser((u) => ({ ...u, settings: { ...u.settings, appLockEnabled: enabled } as UserSettings }), AuthService.cachedToken());
+ window.dispatchEvent(
+ new CustomEvent('minddiary_sync_server_settings', {
+ detail: { settings: { appLockEnabled: enabled }, userId: user?.id }
+ })
+ );
+ }
+
  static async refreshSettingsFromServer(): Promise<void> {
+ const sessionToken = AuthService.cachedToken();
  const user = await AuthService.getCurrentUserFromAPI();
- if (user.settings) {
+ if (user.settings && AuthService.cachedToken() === sessionToken) {
  window.dispatchEvent(
  new CustomEvent('minddiary_sync_server_settings', {
  detail: { settings: user.settings, userId: user.id }
@@ -232,6 +263,7 @@ export class AuthService {
  }
 
  static async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+ const sessionToken = AuthService.cachedToken();
  const data = await apiRequest<{ success: boolean; message?: string; token?: string }>(
  API_CONFIG.ENDPOINTS.AUTH.CHANGE_PASSWORD,
  {
@@ -247,7 +279,10 @@ export class AuthService {
  if (authData) {
  try {
  const parsed = JSON.parse(authData);
+ // Only replace the token of the session that made this request
+ if (parsed?.token === sessionToken) {
  localStorage.setItem(AUTH_KEY, JSON.stringify({ ...parsed, token: data.token }));
+ }
  } catch {
  // ignore corrupt cache
  }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSettings } from '../hooks/useSettings';
@@ -46,12 +46,16 @@ export const AskDiaryPage: React.FC = () => {
 
  const isAIOffInSettings = settings.allowAIFeatures === false || settings.allowDiaryAI === false;
 
+ // Bumped whenever local history changes (ask / forget) so a slow initial load can't overwrite it
+ const historyGeneration = useRef(0);
+
  useEffect(() => {
  let isMounted = true;
+ const generation = historyGeneration.current;
  const loadHistory = async () => {
  try {
  const msgs = await ChatService.getMessages('diary');
- if (isMounted) {
+ if (isMounted && generation === historyGeneration.current) {
  setHistoryMessages(msgs.map((m, idx) => ({
  id: m._id || m.id || `h-${idx}`,
  sender: (m.role || (m as { sender?: 'user' | 'assistant' }).sender) === 'user' ? 'user' : 'assistant',
@@ -72,6 +76,7 @@ export const AskDiaryPage: React.FC = () => {
  const handleForgetChat = async () => {
  try {
  await ChatService.clearMessages('diary');
+ historyGeneration.current += 1;
  setHistoryMessages([]);
  setResult(null);
  setLastQuestion('');
@@ -106,6 +111,7 @@ export const AskDiaryPage: React.FC = () => {
  const chatRes = await ChatService.sendMessage(q, 'diary');
  const data: AskDiaryResponse = { ...chatRes.diaryResult!, safetyLevel: chatRes.safety.level };
  setResult(data);
+ historyGeneration.current += 1;
  // Append to local history list
  setHistoryMessages(prev => [
  ...prev,

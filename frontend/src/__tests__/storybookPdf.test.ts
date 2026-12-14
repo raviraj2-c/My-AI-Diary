@@ -36,3 +36,17 @@ describe('storybook PDF text preparation', () => {
     expect([1, 4, 9, 14, 40].map(toRoman)).toEqual(['I', 'IV', 'IX', 'XIV', 'XL']);
   });
 });
+
+describe('storybook PDF edge cases', () => {
+  it('keeps tag-shaped prose as text', () => {
+    expect(toParagraphs('I wrote <ideas> in my notebook.')).toEqual(['I wrote <ideas> in my notebook.']);
+  });
+
+  it('never loops on huge or invalid chapter numbers', () => {
+    expect(toRoman(1e20)).toBe('100000000000000000000');
+    expect(toRoman(Number.NaN)).toBe('');
+    expect(
+      extractStoryChapters({ generatedContent: '', chapters: [{ chapterNumber: 1e20, title: 'Big', content: 'x' }] })[0].number
+    ).toBe(1);
+  });
+});

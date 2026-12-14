@@ -4,8 +4,10 @@ import { renderStorybookPdf, toRoman } from './storybookPdf';
 export class ExportService {
  /** Beautiful, photo-illustrated storybook PDF (handles English and Hindi alike). */
  static async exportToPDF(storybook: StorybookExport): Promise<void> {
- const locale = storybook.language === 'hi' ? 'hi-IN' : 'en-US';
- await renderStorybookPdf(storybook, locale);
+ // Saved stories may not carry their language: fall back to the script of the text itself
+ const text = `${storybook.title || ''} ${storybook.generatedContent || ''} ${(storybook.chapters || []).map((c) => c.content).join(' ')}`;
+ const isHindi = storybook.language ? storybook.language === 'hi' : /[\u0900-\u097F]/.test(text);
+ await renderStorybookPdf({ ...storybook, language: isHindi ? 'hi' : storybook.language }, isHindi ? 'hi-IN' : 'en-US');
  }
 
  static exportToText(storybook: StorybookExport): void { 

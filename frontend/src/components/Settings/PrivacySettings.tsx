@@ -74,8 +74,10 @@ export const PrivacySettings: React.FC = () => {
  setIsSubmittingPin(true);
  try {
  await AuthService.setupAppLock(pin, accountPassword, settings.appLockTimeoutMinutes || 5);
- // appLockEnabled is server-managed (not a PUT /settings field): re-sync from the server
- await AuthService.refreshSettingsFromServer();
+ // appLockEnabled is server-managed (not a PUT /settings field): apply it now, then
+ // reconcile with the server in the background (a refresh failure must not undo it)
+ AuthService.applyAppLockState(true);
+ AuthService.refreshSettingsFromServer().catch(() => undefined);
  // Store local hashed flag so lock screen knows
  sessionStorage.setItem(UNLOCKED_KEY, 'true');
  toast.success('App Lock PIN has been enabled.');
@@ -95,7 +97,8 @@ export const PrivacySettings: React.FC = () => {
  e.preventDefault();
  try {
  await AuthService.disableAppLock(disablePassword || undefined);
- await AuthService.refreshSettingsFromServer();
+ AuthService.applyAppLockState(false);
+ AuthService.refreshSettingsFromServer().catch(() => undefined);
  sessionStorage.removeItem(UNLOCKED_KEY);
  toast.info('App lock has been disabled.');
  setShowDisableModal(false);

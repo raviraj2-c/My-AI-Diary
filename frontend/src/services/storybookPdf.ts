@@ -85,7 +85,9 @@ export interface StoryChapterText {
 /** Converts stored chapter content (sanitised HTML and/or light markdown) into plain paragraphs. */
 export function toParagraphs(content: string): string[] {
   let text = String(content || '');
-  if (/<[a-z][\s\S]*>/i.test(text)) {
+  // Only parse as HTML when it contains real formatting tags (stored rich text); prose such as
+  // "I wrote <ideas> down" stays plain text.
+  if (/<\/?(p|div|br|h[1-6]|ul|ol|li|strong|b|em|i|u|blockquote|span)(\s[^>]*)?\/?>/i.test(text)) {
     text = text
       .replace(/<\/(p|div|li|h[1-6]|blockquote)>/gi, '\n\n')
       .replace(/<br\s*\/?>/gi, '\n');
@@ -105,7 +107,7 @@ export function extractStoryChapters(storybook: Pick<StorybookExport, 'chapters'
   if (Array.isArray(storybook.chapters) && storybook.chapters.length > 0) {
     return storybook.chapters
       .map((ch: StorybookChapter, i: number) => ({
-        number: ch.chapterNumber || i + 1,
+        number: Number.isInteger(ch.chapterNumber) && (ch.chapterNumber as number) > 0 && (ch.chapterNumber as number) <= 999 ? (ch.chapterNumber as number) : i + 1,
         title: toParagraphs(ch.title || '')[0] || `Chapter ${i + 1}`,
         paragraphs: toParagraphs(ch.content || ''),
       }))
@@ -132,6 +134,8 @@ export function extractStoryChapters(storybook: Pick<StorybookExport, 'chapters'
 }
 
 export function toRoman(num: number): string {
+  if (!Number.isFinite(num)) return '';
+  if (num < 1 || num > 3999) return String(Math.round(num));
   const map: [number, string][] = [
     [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'],
     [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],
@@ -300,12 +304,14 @@ function buildOpening(theme: ThemeStyle, photo: string | null, chapters: StoryCh
   return page;
 }
 
-function buildContents(theme: ThemeStyle, entries: { chapter: StoryChapterText; page: number }[]): HTMLDivElement {
+const TOC_ROWS_PER_PAGE = 14;
+
+function buildContents(theme: ThemeStyle, entries: { chapter: StoryChapterText; page: number }[], continued = false): HTMLDivElement {
   const page = pageShell();
   page.appendChild(el('div', { position: 'absolute', left: '0', top: '0', bottom: '0', width: '14px', background: theme.accent, opacity: '0.85' }));
   const wrap = el('div', { position: 'absolute', left: '110px', right: '96px', top: '140px' });
   wrap.appendChild(el('div', { fontFamily: SANS, fontSize: '12px', letterSpacing: '4px', textTransform: 'uppercase', color: theme.accent, fontWeight: '600', marginBottom: '14px' }, L.inside));
-  wrap.appendChild(el('h2', { fontFamily: SERIF, fontSize: '44px', fontWeight: '700', margin: '0 0 56px 0' }, L.contents));
+  wrap.appendChild(el('h2', { fontFamily: SERIF, fontSize: '44px', fontWeight: '700', margin: '0 0 56px 0' }, continued ? `${L.contents} (…)` : L.contents));
 
   for (const { chapter, page: num } of entries) {
     const row = el('div', { display: 'flex', alignItems: 'baseline', gap: '18px', padding: '16px 0', borderBottom: '1px solid rgba(31,36,48,0.1)' });
@@ -327,12 +333,13 @@ function paragraphEl(text: string, first: boolean, accent: string, continuation 
   const p = el('p', {
     fontFamily: SERIF, fontSize: '17px', lineHeight: '1.8', margin: '0 0 16px 0',
     textAlign: 'justify', textIndent: first || continuation ? '0' : '28px', color: INK,
-    hyphens: 'auto',
+    hyphens: 'auto', overflowWrap: 'anywhere',
   });
-  if (first && text.length > 1 && /^[\p{L}\p{N}]/u.test(text) && !/[ऀ-ॿ]/.test(text[0])) {
-    const cap = el('span', { float: 'left', fontFamily: SERIF, fontSize: '64px', lineHeight: '0.9', fontWeight: '700', color: accent, padding: '6px 10px 0 0' }, text[0]);
+  const firstChar = Array.from(text)[0] || '';
+  if (first && text.length > firstChar.length && /^[\p{L}\p{N}]/u.test(firstChar) && !/[ऀ-ॿ]/.test(firstChar)) {
+    const cap = el('span', { float: 'left', fontFamily: SERIF, fontSize: '64px', lineHeight: '0.9', fontWeight: '700', color: accent, padding: '6px 10px 0 0' }, firstChar);
     p.appendChild(cap);
-    p.appendChild(document.createTextNode(text.slice(1)));
+    p.appendChild(document.createTextNode(text.slice(firstChar.length)));
   } else {
     p.textContent = text;
   }
@@ -455,13 +462,31 @@ function fitParagraph(body: HTMLElement, text: string, first: boolean, accent: s
 // Entry point
 // ---------------------------------------------------------------------------
 
-export async function renderStorybookPdf(storybook: StorybookExport, locale = 'en-US'): Promise<void> {
+let exportQueue: Promise<unknown> = Promise.resolve();
+
+/** Renders and downloads the storybook PDF. Exports run one at a time (they share page strings). */
+export function renderStorybookPdf(storybook: StorybookExport, locale = 'en-US'): Promise<void> {
+  const run = exportQueue.then(() => renderStorybookPdfNow(storybook, locale));
+  exportQueue = run.catch(() => undefined);
+  return run;
+}
+
+async function renderStorybookPdfNow(storybook: StorybookExport, locale: string): Promise<void> {
   const [{ default: JsPDF }, { default: html2canvas }] = await Promise.all([
     import('jspdf'),
     import('html2canvas'),
     import('@fontsource/lora/700.css'),
     import('@fontsource/lora/400-italic.css'),
   ]);
+  if (document.fonts?.load) {
+    // fonts.ready doesn't start downloads: load the faces before any layout measurement
+    await Promise.all([
+      document.fonts.load('400 16px Lora'),
+      document.fonts.load('italic 400 16px Lora'),
+      document.fonts.load('700 16px Lora'),
+      document.fonts.load('400 16px "Noto Sans Devanagari"', '\u0905'),
+    ]).catch(() => undefined);
+  }
   if (document.fonts?.ready) await document.fonts.ready;
 
   L = storybook.language === 'hi' || /^hi/.test(locale) ? STRINGS.hi : STRINGS.en;
@@ -489,7 +514,8 @@ export async function renderStorybookPdf(storybook: StorybookExport, locale = 'e
     );
 
     // 1. Lay out the chapter pages first so the contents page can show real page numbers.
-    const FRONT_MATTER = 3; // cover, opening, contents
+    const tocPages = Math.max(1, Math.ceil(chapters.length / TOC_ROWS_PER_PAGE));
+    const FRONT_MATTER = 2 + tocPages; // cover, opening, contents page(s)
     const bodyPages: BodyPage[] = [];
     const toc: { chapter: StoryChapterText; page: number }[] = [];
     chapters.forEach((chapter, ci) => {
@@ -520,7 +546,9 @@ export async function renderStorybookPdf(storybook: StorybookExport, locale = 'e
     const pages: HTMLDivElement[] = [
       buildCover(storybook, theme, coverPhoto, locale),
       buildOpening(theme, openingPhoto, chapters),
-      buildContents(theme, toc),
+      ...Array.from({ length: tocPages }, (_, i) =>
+        buildContents(theme, toc.slice(i * TOC_ROWS_PER_PAGE, (i + 1) * TOC_ROWS_PER_PAGE), i > 0)
+      ),
       ...bodyPages.map((bp) => bp.page),
       buildClosing(theme, closingPhoto),
     ];
