@@ -18,6 +18,8 @@ const {
 } = require('../config/models');
 const generateToken = require('../utils/generateToken');
 const bcrypt = require('bcryptjs');
+const fs = require('fs');
+const path = require('path');
 const crypto = require('crypto');
 const { sendPasswordResetEmail } = require('../utils/email');
 const {
@@ -26,7 +28,10 @@ const {
   isValidPassword
 } = require('../utils/validate');
 const { isValidTimezone } = require('../utils/dates');
-const { deleteCloudinaryMedia, deleteCloudinaryFolder } = require('../config/cloudinary');
+const { stripAllTags } = require('../utils/sanitize');
+const { deleteCloudinaryFolder } = require('../config/cloudinary');
+
+const LOCAL_UPLOADS_ROOT = path.join(__dirname, '..', 'uploads');
 
 const DUMMY_HASH = '$2a$12$e8Y5tGZ5Ym9mYF0E7y9a.eG0pYg2tV3G.m1R0H7y.Q8Z5W2q0vK2G';
 
@@ -90,6 +95,15 @@ const register = async (req, res, next) => {
       });
     }
 
+    // Display names are plain text: drop any HTML the client sent
+    const cleanName = stripAllTags(name).trim();
+    if (!cleanName) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide valid name, email, and password strings'
+      });
+    }
+
     if (!isValidEmail(email)) {
       return res.status(400).json({
         success: false,
@@ -125,7 +139,7 @@ const register = async (req, res, next) => {
     }
 
     const user = await User.create({
-      name: name.trim(),
+      name: cleanName,
       email: normalizedEmail,
       password,
       timezone: userTz,
@@ -415,7 +429,9 @@ const forgotPassword = async (req, res, next) => {
 
 const resetPassword = async (req, res, next) => {
   try {
-    const { token, password } = req.body;
+    const { token } = req.body;
+    // Accept `newPassword` too: older frontends sent that name, which made every reset fail
+    const password = req.body.password ?? req.body.newPassword;
 
     if (!token || typeof token !== 'string') {
       return res.status(400).json({ success: false, message: 'Invalid or missing reset token' });
@@ -535,7 +551,7 @@ const setupAppLock = async (req, res, next) => {
     user.appLockEnabled = true;
     user.appLockFailedAttempts = 0;
     user.appLockLockedUntil = null;
-    if (timeoutMinutes) user.appLockTimeoutMinutes = Number(timeoutMinutes);
+    if (timeoutMinutes) user.appLockTimeoutMinutes = Math.max(1, Math.min(120, Number(timeoutMinutes) || 5));
     await user.save();
 
     res.json({ success: true, message: 'App lock PIN configured successfully' });
@@ -543,6 +559,31 @@ const setupAppLock = async (req, res, next) => {
     next(error);
   }
 };
+
+const MAX_PIN_ATTEMPTS = 5;
+const PIN_FREEZE_MS = 60000;
+
+/**
+ * Atomically records a wrong PIN. Concurrent wrong attempts each increment the shared
+ * counter in the database, so the 5-try limit can't be skipped by racing requests.
+ * @returns {Promise<{ locked: boolean, attempts: number }>}
+ */
+async function recordFailedPinAttempt(userId) {
+  const updated = await User.findByIdAndUpdate(
+    userId,
+    { $inc: { appLockFailedAttempts: 1 } },
+    { new: true }
+  ).select('appLockFailedAttempts');
+  const attempts = updated?.appLockFailedAttempts || 0;
+  if (attempts >= MAX_PIN_ATTEMPTS) {
+    await User.updateOne(
+      { _id: userId, appLockFailedAttempts: { $gte: MAX_PIN_ATTEMPTS } },
+      { $set: { appLockLockedUntil: new Date(Date.now() + PIN_FREEZE_MS), appLockFailedAttempts: 0 } }
+    );
+    return { locked: true, attempts: MAX_PIN_ATTEMPTS };
+  }
+  return { locked: false, attempts };
+}
 
 const verifyAppLock = async (req, res, next) => {
   try {
@@ -565,19 +606,18 @@ const verifyAppLock = async (req, res, next) => {
           lockedSeconds: waitSec
         });
       } else {
-        // Cooldown expired: grant 5 fresh tries
-        user.appLockLockedUntil = null;
-        user.appLockFailedAttempts = 0;
+        // Cooldown expired: grant 5 fresh tries (only if no newer freeze was set meanwhile)
+        await User.updateOne(
+          { _id: userId, appLockLockedUntil: { $lte: new Date() } },
+          { $set: { appLockLockedUntil: null, appLockFailedAttempts: 0 } }
+        );
       }
     }
 
     const isMatch = await bcrypt.compare(String(pin), user.appLockPinHash);
     if (!isMatch) {
-      user.appLockFailedAttempts = (user.appLockFailedAttempts || 0) + 1;
-      if (user.appLockFailedAttempts >= 5) {
-        user.appLockLockedUntil = new Date(Date.now() + 60000);
-        user.appLockFailedAttempts = 0; // Fresh 5 tries post-freeze
-        await user.save();
+      const { locked, attempts } = await recordFailedPinAttempt(userId);
+      if (locked) {
         return res.status(429).json({
           success: false,
           error: 'Too many incorrect attempts. App lock frozen for 60 seconds.',
@@ -585,19 +625,16 @@ const verifyAppLock = async (req, res, next) => {
           lockedSeconds: 60
         });
       }
-      await user.save();
       return res.status(401).json({
         success: false,
         code: 'BAD_CREDENTIALS',
-        error: `Incorrect PIN. ${5 - user.appLockFailedAttempts} attempt(s) remaining.`,
+        error: `Incorrect PIN. ${MAX_PIN_ATTEMPTS - attempts} attempt(s) remaining.`,
         message: 'Incorrect PIN',
-        attemptsRemaining: 5 - user.appLockFailedAttempts
+        attemptsRemaining: MAX_PIN_ATTEMPTS - attempts
       });
     }
 
-    user.appLockFailedAttempts = 0;
-    user.appLockLockedUntil = null;
-    await user.save();
+    await User.updateOne({ _id: userId }, { $set: { appLockFailedAttempts: 0, appLockLockedUntil: null } });
     res.json({ success: true, message: 'PIN verified' });
   } catch (error) {
     next(error);
@@ -613,8 +650,22 @@ const disableAppLock = async (req, res, next) => {
     let authorized = false;
     if (password && (await user.matchPassword(password))) {
       authorized = true;
-    } else if (pin && user.appLockPinHash && (await bcrypt.compare(String(pin), user.appLockPinHash))) {
-      authorized = true;
+    } else if (pin && user.appLockPinHash) {
+      // The PIN path shares the verify endpoint's lockout, otherwise a 4-digit PIN
+      // could be brute-forced here to switch the lock off.
+      if (user.appLockLockedUntil && new Date() < new Date(user.appLockLockedUntil)) {
+        const waitSec = Math.ceil((new Date(user.appLockLockedUntil) - new Date()) / 1000);
+        return res.status(429).json({
+          success: false,
+          message: `Too many wrong PIN attempts. Please wait ${waitSec} seconds.`,
+          lockedSeconds: waitSec
+        });
+      }
+      if (await bcrypt.compare(String(pin), user.appLockPinHash)) {
+        authorized = true;
+      } else {
+        await recordFailedPinAttempt(user._id);
+      }
     }
 
     if (!authorized) {
@@ -737,6 +788,8 @@ const deleteAccount = async (req, res, next) => {
 
     // 1. Delete whole Cloudinary user folder by prefix so orphaned uploads go too
     await deleteCloudinaryFolder(`mydiary/user_${req.user.id}/`);
+    // ...and the local-disk fallback folder used when Cloudinary is not configured
+    await fs.promises.rm(path.join(LOCAL_UPLOADS_ROOT, `user_${req.user.id}`), { recursive: true, force: true });
 
     // 2. Cascade delete child collections first; User deleted last; fail loudly without swallowing errors
     await DiaryEntry.deleteMany({ user: req.user.id });

@@ -1,5 +1,5 @@
 const { User, CheckIn, HabitLog, GratitudeEntry, DiaryEntry, CalmSession, SelfCheck, CounselorReport, CopingPlan, FutureLetter } = require('../config/models');
-const { computeWellnessInsights, toDayKey } = require('../utils/insights');
+const { computeWellnessInsights } = require('../utils/insights');
 const { getMoodDays } = require('../utils/moodScale');
 const { checkRisk } = require('../utils/riskCheck');
 const { stripAllTags } = require('../utils/sanitize');
@@ -9,19 +9,33 @@ const {
   dayRange,
   todayKey,
   keyOf,
-  getPreviousDateKey,
-  resolveTimezone
+  getPreviousDateKey
 } = require('../utils/dates');
 const crypto = require('crypto');
 
-/**
- * Normalizes any date to UTC day start (midnight)
- */
-function getUtcDayStart(dateInput) {
-  const d = dateInput ? new Date(dateInput) : new Date();
-  if (isNaN(d.getTime())) return new Date();
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+function isValidDateKey(key) {
+  if (typeof key !== 'string' || !DATE_KEY_RE.test(key)) return false;
+  const d = new Date(`${key}T00:00:00Z`);
+  return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === key;
 }
+function hasInvalidDateKey(key) {
+  return key !== undefined && key !== null && key !== '' && !isValidDateKey(key);
+}
+function clampOrNull(value, min, max) {
+  if (value === null || value === undefined || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : null;
+}
+function cleanLabels(list, maxItems, maxLen = 50) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((t) => typeof t === 'string' || typeof t === 'number')
+    .map((t) => stripAllTags(String(t)).trim().slice(0, maxLen))
+    .filter(Boolean)
+    .slice(0, maxItems);
+}
+const INVALID_DATE_KEY = { success: false, message: 'Invalid dateKey (expected YYYY-MM-DD)' };
 
 // ==================== CHECK-INS ====================
 
@@ -58,8 +72,9 @@ const saveCheckIn = async (req, res, next) => {
     const user = await User.findById(req.user.id).select('timezone');
     const tz = user?.timezone || 'UTC';
 
+    if (hasInvalidDateKey(passedDateKey)) return res.status(400).json(INVALID_DATE_KEY);
     let dateKey = passedDateKey;
-    if (!dateKey || typeof dateKey !== 'string') {
+    if (!dateKey) {
       dateKey = date ? keyOf(date, tz) : todayKey(tz);
     }
     const { start: dayStart, end: dayEnd } = dayRange(dateKey, tz);
@@ -69,12 +84,12 @@ const saveCheckIn = async (req, res, next) => {
       dateKey,
       date: dayStart,
       moodScore: parsedScore,
-      emotions: Array.isArray(emotions) ? emotions.map(String).slice(0, 10) : [],
-      sleepHours: sleepHours != null ? Math.min(24, Math.max(0, Number(sleepHours))) : null,
-      energy: energy != null ? Math.min(5, Math.max(1, Number(energy))) : null,
-      stress: stress != null ? Math.min(5, Math.max(1, Number(stress))) : null,
-      anxiety: anxiety != null ? Math.min(5, Math.max(1, Number(anxiety))) : null,
-      tags: Array.isArray(tags) ? tags.map((t) => String(t).trim()).slice(0, 15) : [],
+      emotions: cleanLabels(emotions, 10),
+      sleepHours: clampOrNull(sleepHours, 0, 24),
+      energy: clampOrNull(energy, 1, 5),
+      stress: clampOrNull(stress, 1, 5),
+      anxiety: clampOrNull(anxiety, 1, 5),
+      tags: cleanLabels(tags, 15),
       note: typeof note === 'string' ? note.slice(0, 500).trim() : ''
     };
 
@@ -118,7 +133,7 @@ const getCheckIns = async (req, res, next) => {
 
     const checkIns = await CheckIn.find(query)
       .sort({ date: -1 })
-      .limit(Math.min(100, Number(limit)));
+      .limit(Math.min(100, Math.max(1, parseInt(limit, 10) || 60)));
 
     res.json({
       success: true,
@@ -172,8 +187,9 @@ const saveHabitLog = async (req, res, next) => {
     const user = await User.findById(req.user.id).select('timezone');
     const tz = user?.timezone || 'UTC';
 
+    if (hasInvalidDateKey(passedDateKey)) return res.status(400).json(INVALID_DATE_KEY);
     let dateKey = passedDateKey;
-    if (!dateKey || typeof dateKey !== 'string') {
+    if (!dateKey) {
       dateKey = date ? keyOf(date, tz) : todayKey(tz);
     }
     const { start: dayStart, end: dayEnd } = dayRange(dateKey, tz);
@@ -182,13 +198,13 @@ const saveHabitLog = async (req, res, next) => {
       user: req.user.id,
       dateKey,
       date: dayStart,
-      sleepHours: sleepHours != null ? Math.min(24, Math.max(0, Number(sleepHours))) : null,
-      sleepQuality: sleepQuality != null ? Math.min(5, Math.max(1, Number(sleepQuality))) : null,
-      waterGlasses: waterGlasses != null ? Math.max(0, Number(waterGlasses)) : 0,
-      exerciseMinutes: exerciseMinutes != null ? Math.max(0, Number(exerciseMinutes)) : 0,
-      screenTimeHours: screenTimeHours != null ? Math.min(24, Math.max(0, Number(screenTimeHours))) : 0,
+      sleepHours: clampOrNull(sleepHours, 0, 24),
+      sleepQuality: clampOrNull(sleepQuality, 1, 5),
+      waterGlasses: clampOrNull(waterGlasses, 0, 50) ?? 0,
+      exerciseMinutes: clampOrNull(exerciseMinutes, 0, 1440) ?? 0,
+      screenTimeHours: clampOrNull(screenTimeHours, 0, 24) ?? 0,
       medicationTaken: typeof medicationTaken === 'boolean' ? medicationTaken : null,
-      steps: steps != null ? Math.max(0, Number(steps)) : null
+      steps: clampOrNull(steps, 0, 200000)
     };
 
     const habitLog = await HabitLog.findOneAndUpdate(
@@ -228,7 +244,7 @@ const getHabits = async (req, res, next) => {
 
     const habits = await HabitLog.find(query)
       .sort({ date: -1 })
-      .limit(Math.min(100, Number(limit)));
+      .limit(Math.min(100, Math.max(1, parseInt(limit, 10) || 60)));
 
     res.json({
       success: true,
@@ -300,8 +316,9 @@ const saveGratitude = async (req, res, next) => {
     const user = await User.findById(req.user.id).select('timezone');
     const tz = user?.timezone || 'UTC';
 
+    if (hasInvalidDateKey(passedDateKey)) return res.status(400).json(INVALID_DATE_KEY);
     let dateKey = passedDateKey;
-    if (!dateKey || typeof dateKey !== 'string') {
+    if (!dateKey) {
       dateKey = date ? keyOf(date, tz) : todayKey(tz);
     }
     const { start: dayStart } = dayRange(dateKey, tz);
@@ -328,7 +345,7 @@ const getGratitudeEntries = async (req, res, next) => {
     const { limit = 50 } = req.query;
     const entries = await GratitudeEntry.find({ user: req.user.id })
       .sort({ date: -1, createdAt: -1 })
-      .limit(Math.min(100, Number(limit)));
+      .limit(Math.min(100, Math.max(1, parseInt(limit, 10) || 50)));
 
     res.json({
       success: true,
@@ -644,7 +661,8 @@ const getSelfChecks = async (req, res, next) => {
 const createCounselorReportShare = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const { range = 'month', includeName = false } = req.body;
+    const range = ['week', 'month', '3months'].includes(req.body?.range) ? req.body.range : 'month';
+    const includeName = req.body?.includeName === true;
 
     const days = range === 'week' ? 7 : range === '3months' ? 90 : 30;
     const sinceDate = new Date();

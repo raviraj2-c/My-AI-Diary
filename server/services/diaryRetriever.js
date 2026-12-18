@@ -338,6 +338,20 @@ function extractBestSentenceExcerpt(plainContent, queryTokens, maxLen = 500) {
  *   detectedMood: string | null
  * }>}
  */
+const RECENT_FALLBACK_LIMIT = 6;
+
+const HTML_ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#x27;': "'", '&nbsp;': ' ' };
+
+/** Converts stored rich-text HTML into readable plain text (tags removed, common entities decoded). */
+function toPlainText(html) {
+  return String(html || '')
+    .replace(/<\/(p|div|li|h[1-6]|blockquote)>|<br\s*\/?>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&(amp|lt|gt|quot|#39|#x27|nbsp);/g, (m) => HTML_ENTITIES[m])
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 async function retrieveDiaryExcerpts({ userId, question, filters = {}, refDate = new Date() }) {
   const detectedDateRange = detectDateRange(question, refDate);
   const detectedMood = detectMood(question);
@@ -390,8 +404,8 @@ async function retrieveDiaryExcerpts({ userId, question, filters = {}, refDate =
   // 3. Score entries
   const scoredEntries = eligibleEntries.map((e, idx) => {
     const decrypted = decryptText(e.content || '');
-    const plainTitle = (e.title || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-    const plainContent = decrypted.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    const plainTitle = toPlainText(e.title || '');
+    const plainContent = toPlainText(decrypted);
 
     const entryTokens = tokenizeText(plainContent);
     const titleTokens = tokenizeText(plainTitle);
@@ -427,17 +441,17 @@ async function retrieveDiaryExcerpts({ userId, question, filters = {}, refDate =
     };
   });
 
-  // Filter out completely irrelevant entries: must have word overlap > 0 OR mood match
-  const matchingCandidates = scoredEntries.filter(e => e.overlap > 0 || e.moodMatched);
+  // Prefer entries that share words with the question or match the asked-about mood.
+  let matchingCandidates = scoredEntries.filter(e => e.overlap > 0 || e.moodMatched);
+  let usedRecentFallback = false;
 
+  // Broad questions ("How have I been feeling?", "Summarize my week", questions in Hindi)
+  // rarely share keywords with entries. Instead of answering "not found" without asking the
+  // AI, fall back to the most recent eligible entries (already limited to any detected or
+  // requested date range) and let the model answer from them.
   if (matchingCandidates.length === 0) {
-    return {
-      excerpts: [],
-      droppedCrisisCount: 0,
-      noMatch: true,
-      detectedDateRange,
-      detectedMood
-    };
+    matchingCandidates = scoredEntries.slice(0, RECENT_FALLBACK_LIMIT);
+    usedRecentFallback = true;
   }
 
   // Rank by score descending
@@ -477,6 +491,7 @@ async function retrieveDiaryExcerpts({ userId, question, filters = {}, refDate =
   return {
     excerpts: safeExcerpts,
     droppedCrisisCount,
+    usedRecentFallback,
     noMatch: safeExcerpts.length === 0 && droppedCrisisCount === 0,
     detectedDateRange,
     detectedMood
@@ -485,6 +500,7 @@ async function retrieveDiaryExcerpts({ userId, question, filters = {}, refDate =
 
 module.exports = {
   STOPWORDS,
+  toPlainText,
   stemWord,
   tokenizeText,
   detectDateRange,

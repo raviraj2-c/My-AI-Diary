@@ -115,6 +115,8 @@ export const AppLockScreen: React.FC<{ children: React.ReactNode }> = ({ childre
  e.preventDefault();
  try {
  await AuthService.disableAppLock(accountPassword);
+ // Keep local settings in step with the server so the lock screen doesn't return
+ await AuthService.refreshSettingsFromServer().catch(() => {});
  sessionStorage.setItem(UNLOCKED_KEY, 'true');
  setIsLocked(false);
  setShowForgotModal(false);

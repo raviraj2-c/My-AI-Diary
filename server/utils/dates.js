@@ -11,7 +11,7 @@ function isValidTimezone(tz) {
   try {
     Intl.DateTimeFormat(undefined, { timeZone: tz.trim() });
     return true;
-  } catch (e) {
+  } catch {
     return false;
   }
 }
@@ -61,7 +61,9 @@ function keyOf(dateInput, tz = 'UTC') {
   const timezone = resolveTimezone(tz);
   const d = (dateInput instanceof Date) ? dateInput : new Date(dateInput);
   if (isNaN(d.getTime())) {
-    throw new Error('Invalid date input for keyOf');
+    const err = new Error('Invalid date input for keyOf');
+    err.statusCode = 400;
+    throw err;
   }
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: timezone,
@@ -130,7 +132,10 @@ function parseDateInput(input) {
     const parsed = new Date(trimmed);
     if (!isNaN(parsed.getTime())) return parsed;
   }
-  throw new Error('Invalid date input');
+  // Invalid client-supplied dates are a bad request (400), not a server fault (500).
+  const err = new Error('Invalid date input');
+  err.statusCode = 400;
+  throw err;
 }
 
 /**

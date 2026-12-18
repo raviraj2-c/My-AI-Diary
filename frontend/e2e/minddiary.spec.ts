@@ -16,11 +16,15 @@ test.describe('MindDiary End-to-End Flows (§8)', () => {
       await pwds.nth(i).fill('MindDiaryE2E123!');
     }
     await page.locator('#signup-age-confirm').check();
-    await page.locator('button[type="submit"]').first().click();
+    await Promise.all([
+      page.waitForResponse((res) => res.url().includes('/api/auth/register') && res.status() === 201),
+      page.locator('button[type="submit"]').first().click(),
+    ]);
 
     // Onboarding modal -> finish
     for (let step = 0; step < 4; step++) {
       const dialog = page.getByRole('dialog');
+      await dialog.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
       if (!(await dialog.isVisible().catch(() => false))) break;
       const next = dialog.locator('button', { hasText: /next|continue|get started|skip/i }).first();
       if (await next.isVisible().catch(() => false)) {
@@ -33,10 +37,12 @@ test.describe('MindDiary End-to-End Flows (§8)', () => {
     // Write Entry
     await page.goto('/write');
     await page.locator('input[placeholder*="title" i]').first().fill('E2E Quiet Morning');
-    await page.locator('textarea').first().fill('Peaceful E2E reflection content.');
+    // The body is a rich-text (TipTap/ProseMirror) editor, not a <textarea>
+    await page.locator('.ProseMirror').first().click();
+    await page.keyboard.type('Peaceful E2E reflection content.');
     await page.getByRole('button', { name: /save entry/i }).click();
     await page.waitForURL(/\/journal/);
-    await expect(page.getByText('E2E Quiet Morning')).toBeVisible();
+    await expect(page.getByText('E2E Quiet Morning').first()).toBeVisible();
 
     // Calm page
     await page.goto('/calm');

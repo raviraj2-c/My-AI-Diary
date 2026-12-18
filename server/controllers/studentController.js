@@ -20,8 +20,11 @@ const getExams = async (req, res, next) => {
 const addExam = async (req, res, next) => {
   try {
     const { subject, date, notes } = req.body;
-    if (!subject || !date) {
+    if (typeof subject !== 'string' || !subject.trim() || !date) {
       return res.status(400).json({ success: false, message: 'Subject and date are required' });
+    }
+    if ([...subject.trim()].length > 200) {
+      return res.status(400).json({ success: false, message: 'Subject cannot exceed 200 characters' });
     }
 
     const examDate = new Date(date);
@@ -68,7 +71,7 @@ const logStudySession = async (req, res, next) => {
     const session = await StudySession.create({
       user: req.user.id,
       durationMinutes: Math.min(1440, Math.max(1, Math.round(Number(durationMinutes) || 25))),
-      technique: technique || 'Pomodoro 25/5'
+      technique: typeof technique === 'string' && technique.trim() ? technique.trim().slice(0, 50) : 'Pomodoro 25/5'
     });
     res.status(201).json({ success: true, message: 'Study session recorded', data: session });
   } catch (error) {
@@ -182,7 +185,7 @@ const getSmallWins = async (req, res, next) => {
     const user = await User.findById(req.user.id).select('timezone');
     const tz = user?.timezone || 'UTC';
     const dateKey = req.query.date || todayKey(tz);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+    if (typeof dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
       return res.status(400).json({ success: false, message: 'Invalid date format. Expected YYYY-MM-DD.' });
     }
     let record = await SmallWin.findOne({ user: req.user.id, dateKey });
@@ -210,7 +213,7 @@ const saveSmallWins = async (req, res, next) => {
     const user = await User.findById(req.user.id).select('timezone');
     const tz = user?.timezone || 'UTC';
     const key = dateKey || todayKey(tz);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+    if (typeof key !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(key)) {
       return res.status(400).json({ success: false, message: 'Invalid date format. Expected YYYY-MM-DD.' });
     }
 

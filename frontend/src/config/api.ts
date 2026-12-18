@@ -2,7 +2,9 @@ import { User, UserSettings } from '../types';
 import { AUTH_KEY, clearAppStorage } from '../utils/storage';
 
 export const API_CONFIG = {
- BASE_URL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+ // Production builds without VITE_API_URL use the same origin (server/app.js serves the SPA),
+ // instead of silently calling localhost from users' browsers.
+ BASE_URL: import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000/api' : '/api'),
 
  // 60-second timeout to accommodate cold starts on free tier hosting (e.g., Render)
  TIMEOUT: 60000,
@@ -20,6 +22,8 @@ export const API_CONFIG = {
  APP_LOCK_DISABLE: '/auth/app-lock/disable',
  EXPORT_DATA: '/auth/export-data',
  DELETE_ACCOUNT: '/auth/delete-account',
+ CHANGE_PASSWORD: '/auth/change-password',
+ LOGOUT_ALL: '/auth/logout-all',
  },
  DIARY: {
  ENTRIES: '/diary/entries',

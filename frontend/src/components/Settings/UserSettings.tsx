@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '../../hooks/useSettings';
 import { useReminders } from '../../hooks/useReminders';
@@ -12,6 +12,8 @@ import { getUserTimezone } from '../../utils/dates';
 
 export const UserSettings: React.FC<{ section?: 'look' | 'language' | 'all' }> = ({ section = 'all' }) => {
  const { t } = useTranslation();
+ // Settings render twice (mobile + desktop trees), so element ids must be unique per instance
+ const uid = useId();
  const { settings, updateSettings, resetSettings } = useSettings();
  const { isEnabled, requestPermission, showGentleReminder } = useReminders();
  const toast = useToast();
@@ -209,12 +211,12 @@ export const UserSettings: React.FC<{ section?: 'look' | 'language' | 'all' }> =
 
  {isEnabled && (
  <div className="flex items-center justify-between pt-2">
- <label htmlFor="reminder-time" className="text-xs font-medium text-text ">
+ <label htmlFor={`${uid}-reminder-time`} className="text-xs font-medium text-text ">
  {t('settings.preferredTime')}
  </label>
  <div className="flex items-center gap-2">
  <input
- id="reminder-time"
+ id={`${uid}-reminder-time`}
  type="time"
  value={settings.reminderTime || '20:00'}
  onChange={(e) => {
@@ -240,11 +242,11 @@ export const UserSettings: React.FC<{ section?: 'look' | 'language' | 'all' }> =
 
  {/* Country / Region for Helplines */}
  <div className="pt-3 border-t border-border ">
- <label htmlFor="settings-country" className="block text-xs font-semibold uppercase tracking-wider text-text mb-2">
+ <label htmlFor={`${uid}-settings-country`} className="block text-xs font-semibold uppercase tracking-wider text-text mb-2">
  {t('settings.countryLabel')}
  </label>
  <select
- id="settings-country"
+ id={`${uid}-settings-country`}
  value={settings.country || 'IN'}
  onChange={(e) => {
  updateSettings({ country: e.target.value });
@@ -263,11 +265,11 @@ export const UserSettings: React.FC<{ section?: 'look' | 'language' | 'all' }> =
 
  {/* Timezone */}
  <div className="pt-3 border-t border-border ">
- <label htmlFor="settings-timezone" className="block text-xs font-semibold uppercase tracking-wider text-text mb-2">
+ <label htmlFor={`${uid}-settings-timezone`} className="block text-xs font-semibold uppercase tracking-wider text-text mb-2">
  {t('settings.timezoneLabel')}
  </label>
  <input
- id="settings-timezone"
+ id={`${uid}-settings-timezone`}
  type="text"
  value={settings.timezone || getUserTimezone()}
  onChange={(e) => {
@@ -292,11 +294,11 @@ export const UserSettings: React.FC<{ section?: 'look' | 'language' | 'all' }> =
 
  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
  <div>
- <label htmlFor="trusted-name" className="block text-xs text-muted mb-1">
+ <label htmlFor={`${uid}-trusted-name`} className="block text-xs text-muted mb-1">
  {t('settings.contactName')}
  </label>
  <input
- id="trusted-name"
+ id={`${uid}-trusted-name`}
  type="text"
  placeholder="e.g. Alex"
  value={settings.trustedContact?.name || ''}
@@ -314,11 +316,11 @@ export const UserSettings: React.FC<{ section?: 'look' | 'language' | 'all' }> =
  </div>
 
  <div>
- <label htmlFor="trusted-phone" className="block text-xs text-muted mb-1">
+ <label htmlFor={`${uid}-trusted-phone`} className="block text-xs text-muted mb-1">
  {t('settings.contactPhone')}
  </label>
  <input
- id="trusted-phone"
+ id={`${uid}-trusted-phone`}
  type="tel"
  placeholder="e.g. +91 9876543210"
  value={settings.trustedContact?.phone || ''}
@@ -336,11 +338,11 @@ export const UserSettings: React.FC<{ section?: 'look' | 'language' | 'all' }> =
  </div>
 
  <div>
- <label htmlFor="trusted-rel" className="block text-xs text-muted mb-1">
+ <label htmlFor={`${uid}-trusted-rel`} className="block text-xs text-muted mb-1">
  {t('settings.contactRelation')}
  </label>
  <input
- id="trusted-rel"
+ id={`${uid}-trusted-rel`}
  type="text"
  placeholder="e.g. Sister, Friend"
  value={settings.trustedContact?.relation || ''}
@@ -376,11 +378,11 @@ export const UserSettings: React.FC<{ section?: 'look' | 'language' | 'all' }> =
  <div className="space-y-5">
  {/* UI Language */}
  <div>
- <label htmlFor="settings-language" className="block text-xs font-semibold uppercase tracking-wider text-text mb-2">
+ <label htmlFor={`${uid}-settings-language`} className="block text-xs font-semibold uppercase tracking-wider text-text mb-2">
  {t('settings.languageLabel')}
  </label>
  <select
- id="settings-language"
+ id={`${uid}-settings-language`}
  value={settings.language}
  onChange={(e) => {
  const lang = e.target.value as UserSettingsType['language'];
@@ -404,12 +406,12 @@ export const UserSettings: React.FC<{ section?: 'look' | 'language' | 'all' }> =
  <div>
  <div className="flex items-center gap-2 mb-2">
  <Mic className="w-3.5 h-3.5 text-text" />
- <label htmlFor="settings-speech-language" className="text-xs font-semibold uppercase tracking-wider text-text ">
+ <label htmlFor={`${uid}-settings-speech-language`} className="text-xs font-semibold uppercase tracking-wider text-text ">
  {t('settings.speechLanguageLabel')}
  </label>
  </div>
  <select
- id="settings-speech-language"
+ id={`${uid}-settings-speech-language`}
  value={settings.speechLanguage || 'en-US'}
  onChange={(e) => {
  updateSettings({ speechLanguage: e.target.value });

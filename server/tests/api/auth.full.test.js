@@ -35,8 +35,8 @@ describe('Backend API — Auth & Account (/api/auth, §4.2)', () => {
       expect(dbUser.password).toMatch(/^\$2[aby]\$/);
     });
 
-    // BUG-002: POST /api/auth/register trims name but does not strip HTML tags (e.g. <b>Aarav</b>)
-    it.failing('BE-AUTH-001b: BUG-002 — register should strip HTML tags from name', async () => {
+    // BUG-002 (fixed): register strips HTML tags from name
+    it('BE-AUTH-001b: BUG-002 — register should strip HTML tags from name', async () => {
       const res = await request(app).post('/api/auth/register').send({
         name: '<b>Aarav</b>',
         email: 'htmlname@example.com',

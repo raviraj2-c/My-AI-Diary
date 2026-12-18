@@ -5,6 +5,7 @@ const llmClient = require('../services/llmClient');
 const { sanitizeContent, stripAllTags } = require('../utils/sanitize');
 const { checkRisk } = require('../utils/riskCheck');
 const { startOfDay, endOfDay } = require('../utils/dates');
+const { isFreeTierDiaryAIBlocked } = require('../config/ai');
 
 function evenlySample(arr, maxCount) {
   if (arr.length <= maxCount) return arr;
@@ -405,7 +406,7 @@ const updateStorybook = async (req, res, next) => {
     const { title, chapters } = req.body;
 
     if (title !== undefined) {
-      const cleanTitle = stripAllTags(String(title)).trim();
+      const cleanTitle = stripAllTags(String(title)).trim().slice(0, 200);
       if (!cleanTitle) {
         return res.status(400).json({
           success: false,
@@ -425,7 +426,7 @@ const updateStorybook = async (req, res, next) => {
 
       const cleanChapters = [];
       for (let i = 0; i < chapters.length; i++) {
-        const ch = chapters[i];
+        const ch = chapters[i] && typeof chapters[i] === 'object' ? chapters[i] : {};
         const chTitle = stripAllTags(String(ch.title || `Chapter ${i + 1}`)).trim();
         const chContent = sanitizeContent(String(ch.content || '')).trim();
         if (!chContent) {
@@ -435,7 +436,7 @@ const updateStorybook = async (req, res, next) => {
           });
         }
         cleanChapters.push({
-          chapterNumber: ch.chapterNumber || i + 1,
+          chapterNumber: Number.isInteger(ch.chapterNumber) && ch.chapterNumber > 0 && ch.chapterNumber <= 999 ? ch.chapterNumber : i + 1,
           title: chTitle,
           content: chContent
         });
@@ -492,6 +493,9 @@ const updateStorybook = async (req, res, next) => {
 const reflectOnEntry = async (req, res, next) => {
   try {
     const { content, mood, entryId } = req.body;
+    if ((content != null && typeof content !== 'string') || (mood != null && typeof mood !== 'string')) {
+      return res.status(400).json({ success: false, message: 'Content and mood must be text' });
+    }
     let entryContent = content;
     let entryMood = mood;
 
@@ -592,8 +596,14 @@ const analyzeMoodController = async (req, res, next) => {
 const challengeThoughtController = async (req, res, next) => {
   try {
     const { situation, thought, evidenceFor, evidenceAgainst } = req.body;
-    if (!thought) {
+    if (typeof thought !== 'string' || !thought.trim()) {
       return res.status(400).json({ success: false, message: 'Automatic thought is required' });
+    }
+    const tooLong = [situation, thought, evidenceFor, evidenceAgainst].some(
+      (v) => v !== undefined && v !== null && (typeof v !== 'string' || [...v].length > 2000)
+    );
+    if (tooLong) {
+      return res.status(400).json({ success: false, message: 'Each field must be text of at most 2000 characters' });
     }
 
     const result = await AIService.challengeThought(
@@ -689,8 +699,14 @@ const saveThoughtRecord = async (req, res, next) => {
       aiAssisted
     } = req.body;
 
-    if (!situation || !thought) {
+    if (typeof situation !== 'string' || typeof thought !== 'string' || !situation.trim() || !thought.trim()) {
       return res.status(400).json({ success: false, message: 'Situation and thought are required' });
+    }
+    const badType = [emotion, evidenceFor, evidenceAgainst, balancedThought].some(
+      (v) => v !== undefined && v !== null && typeof v !== 'string'
+    );
+    if (badType) {
+      return res.status(400).json({ success: false, message: 'Thought record fields must be text' });
     }
 
     if (typeof situation === 'string' && [...situation].length > 2000) {
@@ -778,6 +794,16 @@ const askDiaryController = async (req, res, next) => {
   try {
     const { question, startDate, endDate, mood } = req.body;
 
+    // Gate 0: same production free-tier privacy guard as the other diary AI routes (requireAI).
+    // Ask-My-Diary sends retrieved entries to the model, so it must never bypass it.
+    if (isFreeTierDiaryAIBlocked()) {
+      return res.status(403).json({
+        success: false,
+        code: 'FREE_TIER_DIARY_AI_DISABLED',
+        message: 'Diary AI features are disabled on the free Gemini tier in production because submitted content may be used by Google. Enable billing and set GEMINI_TIER=paid, or set ALLOW_FREE_TIER_DIARY_AI=true for non-personal demos.'
+      });
+    }
+
     // Gate 1: Require BOTH allowAIFeatures and allowDiaryAI (else 403 DIARY_AI_DISABLED)
     if (!req.user || !req.user.allowAIFeatures || !req.user.allowDiaryAI) {
       return res.status(403).json({
@@ -822,7 +848,8 @@ const askDiaryController = async (req, res, next) => {
         safety: result.safety,
         data: {
           ...result.data,
-          quotaRemaining: result.data.quotaRemaining ?? quota.remaining
+          // Usage was counted at Gate 3 (callLLM runs with countUsage:false and reports the full limit)
+          quotaRemaining: quota.remaining
         }
       });
     } catch (err) {
@@ -843,15 +870,17 @@ const askDiaryController = async (req, res, next) => {
 
 const getAskDiaryHistory = async (req, res, next) => {
   try {
-    const messages = await ChatMessage.find({ user: req.user.id, mode: 'diary' })
-      .sort({ createdAt: 1 })
-      .limit(50);
+    // Newest 50, returned oldest-first for display
+    const messages = (await ChatMessage.find({ user: req.user.id, mode: 'diary' })
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(50)).reverse();
 
     res.json({
       success: true,
       data: messages.map(m => ({
         id: m._id.toString(),
-        sender: m.sender,
+        role: m.role,
+        sender: m.role,
         content: m.content,
         sources: (m.sources || []).map(s => s.toString()),
         createdAt: m.createdAt

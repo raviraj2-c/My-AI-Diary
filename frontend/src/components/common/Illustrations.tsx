@@ -1,18 +1,15 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-export const AuthSanctuaryIllustration: React.FC<{ className?: string }> = ({ className = 'w-full' }) => {
-  const { t } = useTranslation();
-  return (
-    <div className={`overflow-hidden rounded-2xl border border-border shadow-soft ${className}`}>
-      <img
-        src="/images/auth-sanctuary.jpg"
-        alt={t('auth.heroTitle', 'A quiet, private room for your mind.')}
-        className="w-full h-52 sm:h-64 object-cover"
-      />
-    </div>
-  );
-};
+/** Real landscape photo behind the sign-in panel (decorative; text sits on top). */
+export const AuthHeroPhoto: React.FC<{ className?: string }> = ({ className = 'w-full h-full object-cover' }) => (
+  <img
+    decoding="async"
+    src="/images/calm-lake.webp"
+    alt=""
+    className={className}
+  />
+);
 
 export const OnboardingStepIllustration: React.FC<{ step: 1 | 2 | 3; className?: string }> = ({
   step,
@@ -20,14 +17,14 @@ export const OnboardingStepIllustration: React.FC<{ step: 1 | 2 | 3; className?:
 }) => {
   const { t } = useTranslation();
   const map = {
-    1: { src: '/images/onboarding-privacy.jpg', alt: t('onboarding.step1Title', 'Private by design') },
+    1: { src: '/images/onboarding-privacy.webp', alt: t('onboarding.step1Title', 'Private by design') },
     2: { src: '/images/home-day.webp', alt: t('onboarding.step2Title', 'Optional AI support') },
     3: { src: '/images/home-sunrise.webp', alt: t('onboarding.step3Title', 'Ready to begin') },
   }[step];
 
   return (
     <div className={`overflow-hidden rounded-2xl border border-border shadow-soft ${className}`}>
-      <img src={map.src} alt={map.alt} className="w-full h-36 object-cover" />
+      <img decoding="async" src={map.src} alt={map.alt} className="w-full h-36 object-cover" />
     </div>
   );
 };
@@ -36,8 +33,8 @@ export const EmptyJournalIllustration: React.FC<{ className?: string }> = ({ cla
   const { t } = useTranslation();
   return (
     <div className={`overflow-hidden rounded-2xl border border-border shadow-soft ${className}`}>
-      <img
-        src="/images/empty-journal.jpg"
+      <img decoding="async"
+        src="/images/empty-journal.webp"
         alt={t('journal.noEntries', 'No entries yet')}
         className="w-full h-32 object-cover"
       />
@@ -49,8 +46,8 @@ export const ErrorIllustration: React.FC<{ className?: string }> = ({ className 
   const { t } = useTranslation();
   return (
     <div className={`overflow-hidden rounded-2xl border border-border shadow-soft ${className}`}>
-      <img
-        src="/images/error-calm.jpg"
+      <img decoding="async"
+        src="/images/error-calm.webp"
         alt={t('common.error', 'Something went wrong')}
         className="w-full h-32 object-cover"
       />
@@ -58,28 +55,19 @@ export const ErrorIllustration: React.FC<{ className?: string }> = ({ className 
   );
 };
 
-export const HomeGreetingArt: React.FC<{ period: 'morning' | 'afternoon' | 'evening'; className?: string }> = ({
-  period,
-  className = 'w-28 h-28 shrink-0',
-}) => {
-  const { t } = useTranslation();
-  const src =
-    period === 'morning'
-      ? '/images/home-sunrise.webp'
-      : period === 'afternoon'
-      ? '/images/home-day.webp'
-      : '/images/calm-lake.webp';
+export type DayPeriod = 'morning' | 'afternoon' | 'evening';
 
-  return (
-    <div className={`overflow-hidden rounded-2xl border border-border shadow-soft ${className}`}>
-      <img
-        src={src}
-        alt={t('nav.home', 'Home')}
-        className="w-full h-full object-cover"
-      />
-    </div>
-  );
+const PERIOD_PHOTOS: Record<DayPeriod, string> = {
+  morning: '/images/calm-lake.webp',
+  afternoon: '/images/calm-water.webp',
+  evening: '/images/home-sunrise.webp',
 };
+
+/** Full-bleed time-of-day photo for the home hero (decorative). */
+export const HomeHeroPhoto: React.FC<{ period: DayPeriod; className?: string }> = ({
+  period,
+  className = 'absolute inset-0 w-full h-full object-cover',
+}) => <img decoding="async" src={PERIOD_PHOTOS[period]} alt="" className={className} />;
 
 export const MoodFaceSvg: React.FC<{ score: number; className?: string }> = ({ score, className = 'w-7 h-7' }) => {
   const palette =

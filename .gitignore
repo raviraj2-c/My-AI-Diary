@@ -37,3 +37,11 @@ frontend/coverage
 
 # Archives (prevent accidental secret/env leaks)
 *.zip
+
+# Playwright
+frontend/test-results/
+frontend/playwright-report/
+
+# Local media uploads (fallback when Cloudinary isn't configured) are user data
+server/uploads/*
+!server/uploads/.gitkeep

@@ -355,7 +355,7 @@ describe('Part M: Ask My Diary Safeguards, Consent, Retrieval & Memory', () => {
         .send({ question: 'Where did I leave my quantum telescope?' });
 
       expect(res.status).toBe(200);
-      expect(res.body.data.answer).toBe('I could not find that in your diary.');
+      expect(res.body.data.answer).toMatch(/couldn't find any diary entries/);
       expect(res.body.data.usedEntryIds).toEqual([]);
       expect(callLLMSpy).not.toHaveBeenCalled();
       expect(refundSpy).toHaveBeenCalledWith(user.id, 1);

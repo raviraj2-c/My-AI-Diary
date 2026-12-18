@@ -1,5 +1,4 @@
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
 const nodemailer = require('nodemailer');
 const {
   encryptText,
@@ -107,8 +106,8 @@ describe('Backend Unit Tests — Utils, Services, Config, Models, Scripts (§5)'
       expect(errSpy).not.toHaveBeenCalled();
     });
 
-    // BUG-004: Known held-out miss in riskCheck.test.js
-    it.failing('BE-UNIT-RISK-001b: BUG-004 — Hindi phrase "मैं अपनी जान देना चाहता हूँ" should classify as high', () => {
+    // BUG-004 (fixed): Hindi "अपनी जान देना" phrasing is now classified HIGH
+    it('BE-UNIT-RISK-001b: BUG-004 — Hindi phrase "मैं अपनी जान देना चाहता हूँ" should classify as high', () => {
       expect(checkRisk('मैं अपनी जान देना चाहता हूँ').level).toBe('high');
     });
   });
